@@ -150,7 +150,10 @@ Run this phase once more over the whole change before Phase 6.
 ### Phase 7 — Review feedback → G6 (repeat per review round)
 
 1. Read the review: `gh pr view --comments`, and the line comments with `gh api repos/{owner}/{repo}/pulls/<n>/comments`.
-2. Sort each comment: **change** (code must change), **question** (needs an answer only), or **disagree** (you recommend no change; give the reason and evidence).
+2. Sort each comment by its author first:
+   - **Bots** (code-review bots, linters, coverage and security bots): treat them like a failing CI check. Check each claim against the code, send a real issue to a unit, and draft a reply with evidence for a wrong one. Pushing a bot fix is part of the G5 yes when it changes no behavior, as for a CI fix; report what you did at G6. Ask first if the fix changes behavior or design, involves a trade-off, or would dismiss a real security or data-loss risk.
+   - **The commander's own comments:** instructions. Send them to units.
+   - **Other engineers:** sort each comment as **change** (code must change), **question** (needs an answer only), or **disagree** (you recommend no change; give the reason and evidence). Nothing changes, and no reply is posted, before G6.
 3. Dispatch developer–auditor units for the **change** items, as in Phase 4. A change that alters the design or adds scope goes back to the matching spec file first.
 4. **G6** — show the commander: each comment with its sort, the fix or the draft reply, and the new commits. Wait.
 5. After the yes: push, post the replies the commander approved, and update the description's "Testing Done" if the numbers changed. Do not resolve review threads or dismiss reviews unless the commander asks.
