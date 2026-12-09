@@ -1,7 +1,7 @@
 ---
 name: logic-gap-review
 description: "Find bugs in the cases code never wrote down. Pick a review candidate, map its logic nodes (decisions, hidden branches, coercion, data flow, trust boundaries, resources, error paths, state), work out what each node leaves out, check what a real input can reach, and classify the outcome: crash, injection, wrong result (such as 'undefined' or NaN), security bypass, data corruption, hang, concurrency fault, silent failure, data exposure or resource leak. Uses boundary values, gap checks, basis paths, MC/DC, data flow and sibling comparison. Read-only; outputs a graded list of loopholes with concrete trigger inputs for fix or triage work elsewhere. Any language. Optional stdlib Python scripts rank candidates, list nodes, and check the list. Use to hunt edge-case bugs, find missing branches, review logic for loopholes, or answer 'what inputs break this?'."
-version: 1.0.0
+version: 1.1.0
 tags: [code-review, bugs, edge-cases, boundary-testing, branch-coverage, cyclomatic-complexity, mcdc, data-flow, injection, security, robustness]
 ---
 
@@ -25,6 +25,14 @@ The output is a list of loopholes. What happens next (a fix, a false-alarm revie
 4. **Evidence or label.** Every loophole cites `file:line`, a concrete trigger input and an evidence grade (see "Evidence"). A **critical** or **high** loophole must rest on code you read end to end or a run you observed, never on a pattern match alone.
 5. **No secrets in the output.** Do not copy credentials, tokens or personal data from the code or its config. Cite the location instead.
 6. **Context-agnostic.** Assume nothing about the language, framework, product or domain. Describe code by its role ("the input parser", "the save handler"), not by what the product does. Learn conventions from the repo. Where the repo has its own validation, error handling or escaping layer, check that it works rather than assuming it does.
+
+## Time log
+
+Write two log lines, so a later usage study can measure how long this skill took. Write each one as plain text on a line of its own: not in a code block, and not through a tool. The code spans below only show the text; write it without the backticks.
+
+- **Start:** before step 1, write `[skill-log] skill=logic-gap-review event=start`.
+- **End:** after your findings list (your last step), even when a caller folds it into a larger report, or when you stop early (for example, to return a critical finding at once), write `[skill-log] skill=logic-gap-review event=end`.
+- If the caller gave you a task id, add `task=<id>` to the end of both lines. Add no other fields.
 
 ---
 

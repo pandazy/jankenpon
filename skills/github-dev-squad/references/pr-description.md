@@ -87,7 +87,7 @@ git push -u origin dev-squad-evidence
    `gh pr create --base <base> --head <branch> --title "<title>" --body-file <spec root>/<feature>/pr-description.md`
    Add `--draft` if the commander chose a draft. Add `--reviewer`, `--label` or `--assignee` only with values the commander named.
 4. Read it back: `gh pr view <n> --json url,title,body`. Confirm that every section and image link is present. Option A: send the commander the URL and the list of files to drag, with the place for each.
-5. Watch the checks (SKILL.md, Phase 6 step 6).
+5. Watch the checks (SKILL.md, Phase 6 step 7).
 6. Mark it ready (`gh pr ready <n>`) only if the commander asks.
 
 ## Updating the description later
