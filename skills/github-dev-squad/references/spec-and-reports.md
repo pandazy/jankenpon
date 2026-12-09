@@ -11,6 +11,7 @@ All files live under the spec root the commander chose in Phase 0, outside the p
 ├── report-design.html
 ├── report-tasks.html
 ├── report-refactor-<group>.html
+├── report-final.html
 ├── pr-description.md
 └── evidence/<task_id>/...
 ```
@@ -88,7 +89,14 @@ Each with its evidence grade.
 ## Review rounds
 | Round | Comment (link) | Sort (change / question / disagree) | Action | Result |
 |---|---|---|---|---|
+
+## Gate times
+| Gate | Sent (UTC) | Answered (UTC) |
+|---|---|---|
+| G1 | 2026-01-05T09:12:00Z | 2026-01-05T09:40:00Z |
 ```
+
+Copy the "Gate times" rows from the script's gate table, as printed. When and how: see "Time log" in `SKILL.md`.
 
 ## HTML reports
 
@@ -106,6 +114,7 @@ Write the text with `crystal-clear`. Each report has these parts, in order:
    - *Design:* the architecture diagram, components, an evidence table with colored grade badges, and risks.
    - *Tasks:* a task table (ID, task, requirements, files, depends on), the waves as columns, and a dependency diagram.
    - *Refactor:* a table of findings (🔴/🟡/🟢 with score, where, why it hurts, fix — as changed by the performance check, performance effect, performance verdict) and a checkbox column the commander can use when replying. Leave out items already fixed as contained. Below it, a **Rejected suggestions** table (suggestion, the critical performance flaw it would cause, reason, evidence) with no checkbox, then the critical alerts raised in this phase and their decisions. Last, a **Race conditions** table with every race found for the group (from its task audits and the performance check), highest severity first: severity, where, interleaving and broken invariant, evidence, fix, and a checkbox column.
+   - *Final (G5):* a short **Time spent** section from the output of `scripts/time-report.py`: the totals, with the token total and the estimated cost; the top five skills and steps by time, and the top five by tokens; the gate waits; and a note on any unclosed spans (for the open `phase-6` span, see "Time log" in `SKILL.md`). Say that the cost is an estimate from list prices, and that the real bill depends on the platform. The skills-and-steps table also has `(no span)` rows (one per role that has such calls, Time `-`) for calls made while no span was open: rank them with the others, and label them as calls outside any span. Keep a `*` on a cost (part of that row's tokens have no price), and keep the script's note on unpriced tokens. For a Kiro run, the report has credits in place of tokens and estimated cost: give the credit total, the top five skills and steps by credits (sort the table by credits; the script sorts it by time), and the credits by role. Leave out the list-price, `*` and unpriced-token notes. Rank the `(auxiliary)` row with the skills and steps; it is not a role. Keep the script's credits note whole, with any check sentences it adds. If the script exits non-zero, put its message here instead of figures.
 5. **Traceability** (design and tasks) — requirement → design section → task. Show a gap in red.
 
 ### Style

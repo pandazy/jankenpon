@@ -1,7 +1,7 @@
 ---
 name: race-condition-review
 description: "Find race conditions in source code, pseudo code or a design (frontend, backend, distributed systems, databases, event loops, threads, message queues). Map who runs at the same time (actors), what they share (state), and where another actor can step in (race windows). Build the happens-before order the system actually enforces, find access pairs it leaves unordered, and keep only those that break a stated invariant. Classify each by race pattern (check-then-act, lost update, order violation, stale async result, partial state, duplicate message, fault timing, isolation anomaly, lifecycle, locks, stampede) and impact (security or limit bypass, data loss, wrong result, crash, deadlock, wasted resources, leak, cross-user exposure, divergence); rate severity from impact and who can trigger it; give a concrete interleaving for every item. Read-only; local reproduction only. Any language. Optional stdlib Python scripts list candidates and check the report."
-version: 1.0.0
+version: 1.1.0
 tags: [concurrency, race-condition, toctou, atomicity, distributed-systems, event-driven, idempotency, isolation, deadlock, security, code-review, design-review]
 ---
 
@@ -28,6 +28,14 @@ The output is a ranked list of harmful races. Each item has a concrete **interle
 5. **Evidence or label.** Every item cites `file:line` (or `doc#section` for a design) and an evidence grade (see "Evidence"). A **critical** or **high** race must rest on a path you read end to end, or a run you observed, never on a pattern match alone.
 6. **No secrets in the output.** Do not copy credentials, tokens or personal data from the code or its config. Cite the location instead.
 7. **Context-agnostic.** Assume nothing about the language, framework, database, product or domain. Describe parts by their role ("the redeem handler", "the order consumer"), not by what the business does. Where the code relies on a lock, a transaction, a queue or a framework for safety, check that it really orders the steps rather than assuming it does.
+
+## Time log
+
+Write two log lines, so a later usage study can measure how long this skill took. Write each one as plain text on a line of its own: not in a code block, and not through a tool. The code spans below only show the text; write it without the backticks.
+
+- **Start:** before step 1, write `[skill-log] skill=race-condition-review event=start`.
+- **End:** after your findings list (your last step), even when a caller folds it into a larger report, or when you stop early (for example, to return a critical finding at once), write `[skill-log] skill=race-condition-review event=end`.
+- If the caller gave you a task id, add `task=<id>` to the end of both lines. Add no other fields.
 
 ---
 

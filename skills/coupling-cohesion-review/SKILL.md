@@ -1,7 +1,7 @@
 ---
 name: coupling-cohesion-review
 description: "Review any codebase for coupling and cohesion. Map the units (packages, folders, files, classes, functions), classify each notable coupling and cohesion by its classic type, score it green / yellow / red, give practical fixes for red items, and check green items for over-engineering — preferring KISS and Occam's Razor over chasing the theoretical best. Works for any language, framework, domain or team. Read-only: it reports, it does not refactor. Ships two optional standard-library Python scripts: one collects signals (import graph, cycles, folder direction, unused files, shared state, flag parameters, change history), one checks the finished report. Every finding cites code and its evidence grade, and the report opens with the answer in plain words. Use when asked to assess design quality, modularity, coupling, cohesion, architecture health, dependency tangles, refactoring targets, or 'is this over-engineered?'."
-version: 2.0.0
+version: 2.1.0
 tags: [architecture, design, coupling, cohesion, modularity, refactoring, code-review, dependencies, kiss, occams-razor, over-engineering]
 ---
 
@@ -24,6 +24,14 @@ A **unit** is whatever boundary the codebase uses: a package, folder, module, fi
 4. **Own words, no copied material.** The type names below are standard, public vocabulary from the structured-design literature. Describe them in your own words. Do not paste definitions or examples from articles, books, courses or vendor docs. Quote the reviewed code only as far as needed to prove a finding (a `file:line` reference or a short excerpt). Do not put secrets, credentials, personal data or large code blocks from the repo into the report.
 5. **Evidence or label.** Every finding cites `file:line` and an evidence grade (see "Evidence"). A **red** finding must rest on code you read, never on a name, a count or a script result alone.
 6. **Plain report.** Answer first, short sentences, one term per idea, no method labels (see "Report").
+
+## Time log
+
+Write two log lines, so a later usage study can measure how long this skill took. Write each one as plain text on a line of its own: not in a code block, and not through a tool. The code spans below only show the text; write it without the backticks.
+
+- **Start:** before step 1, write `[skill-log] skill=coupling-cohesion-review event=start`.
+- **End:** after your report, even when a caller folds it into a larger report, or when you stop early (for example, to return a critical finding at once), write `[skill-log] skill=coupling-cohesion-review event=end`.
+- If the caller gave you a task id, add `task=<id>` to the end of both lines. Add no other fields.
 
 ---
 

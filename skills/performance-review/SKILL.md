@@ -1,7 +1,7 @@
 ---
 name: performance-review
 description: "Evaluate the performance of specified code, then find and rank its performance flaws. For each flaw, state the symptom (what a user, operator or monitor observes, such as slow responses, high CPU, growing memory or timeouts) and the culprit (the exact code, the mechanism and the input or load that triggers it). Classify flaws by type (algorithmic complexity, redundant work, I/O round trips, blocking and contention, memory, data structures, payload size, startup, caching, abstraction overhead), rank them by severity (from impact × frequency × growth) and then by share of the total cost, and grade the evidence. Every fix is checked against coupling and cohesion, so a speed-up does not quietly break module boundaries, and a refactor for modularity does not quietly cost speed. Any language, framework or domain. Read-only: it reports, it does not optimize. Use when asked why code is slow, to review performance, find bottlenecks, hot paths, N+1 queries, memory growth, scalability limits, or 'will this scale?'."
-version: 1.0.0
+version: 1.1.0
 tags: [performance, profiling, bottlenecks, complexity, scalability, latency, memory, code-review, coupling, cohesion, refactoring, trade-offs]
 ---
 
@@ -26,6 +26,14 @@ Performance and modularity pull in different directions at times. Clean boundari
 5. **Own words, no copied material.** The flaw types below are standard, public engineering vocabulary. Describe them in your own words. Quote the reviewed code only as far as needed to prove a finding. Do not put secrets, credentials, personal data or large code blocks into the report.
 6. **Evidence or label.** Every finding cites `file:line`, a symptom, a culprit with its trigger, and an evidence grade (see "Evidence"). A **critical** or **high** finding must rest on a measurement or on code you read end to end with a known or stated input size, never on a pattern match alone.
 7. **Hot path first.** Spend reading and measuring time on hot paths. Off the hot path, severity is capped at low (see "Severity").
+
+## Time log
+
+Write two log lines, so a later usage study can measure how long this skill took. Write each one as plain text on a line of its own: not in a code block, and not through a tool. The code spans below only show the text; write it without the backticks.
+
+- **Start:** before step 1, write `[skill-log] skill=performance-review event=start`.
+- **End:** after your report (the Report section), even when a caller folds it into a larger report, or when you stop early (for example, to return a critical finding at once), write `[skill-log] skill=performance-review event=end`.
+- If the caller gave you a task id, add `task=<id>` to the end of both lines. Add no other fields.
 
 ---
 

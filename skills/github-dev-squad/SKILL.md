@@ -1,7 +1,7 @@
 ---
 name: github-dev-squad
 description: "Run a development task in a GitHub repository as a squad: a sergeant (the main agent) drives a spec flow (requirements → design → tasks), dispatches developer–auditor units to build and test each task (in parallel on separate git worktrees when tasks don't conflict), runs a coupling/cohesion review after each task group, then opens a pull request with evidence, watches CI, and routes review comments back to the units. A human commander approves every phase and every outward-facing action. The developer follows coding-principles; the auditor uses logic-gap-review, performance-review and, last, race-condition-review, owns tests, coverage and e2e evidence, and audits again after every fix; races go to the commander in the refactor report. Critical issues that reach beyond the change go to the commander at once. Uses git and gh; any language. Use for a feature, fix or refactor that deserves a spec, review and pull request, or when asked for 'the squad', 'dev squad' or 'spec-driven development'."
-version: 1.2.0
+version: 1.5.0
 tags: [development, workflow, spec, github, pull-request, multi-agent, code-review, testing, performance, concurrency, ci, orchestration]
 ---
 
@@ -30,9 +30,11 @@ All of them live in this skill's own repository. Use no other skill.
 | `race-condition-review` | Auditor | Race conditions in each task's code and across each task group, run as the last check. Non-critical races go to the commander in the refactor report |
 | `evidence-driven-reasoning` | Sergeant, Auditor | Research to fill knowledge gaps; every claim graded |
 | `crystal-clear` | Sergeant | Every report and the pull request description |
-| `coupling-cohesion-review` | Sergeant | Structure review after each major task group |
+| `coupling-cohesion-review` | Structure reviewer (a subagent the sergeant dispatches) | Structure review after each major task group |
 
 Load a skill when its step begins. If one is not installed, say so to the commander and apply its intent from the summary above.
+
+**Scripts.** `scripts/time-report.py` reads one feature's transcripts and prints its time report and its token and estimated-cost figures. Time comes from the time-log lines (see "Time log"); tokens come from the token usage that the transcripts record. It reads Claude Code and Kiro transcripts, and finds the format by itself. A Kiro report shows credits in place of tokens and estimated cost; the credits come from Kiro's running credit totals, one per model call. It needs Python 3 and the standard library only. `SKILL_DIR` below means the folder that holds this `SKILL.md`. You run it at G5 (Phase 6).
 
 ## Tools
 
@@ -53,6 +55,23 @@ Load a skill when its step begins. If one is not installed, say so to the comman
 9. **No secrets, no private data.** Do not put credentials, tokens, personal data, internal host names or private URLs in specs, reports, commits, evidence or the pull request. On a public repository, everything pushed is public.
 10. **Every fix is audited again, in full.** Whenever a developer changes code to fix anything (an audit finding, a contained critical issue, an approved alert fix, a refactor, a CI fix or a review change), send the auditor back to run its whole audit on the updated code, `race-condition-review` included, not only the items it raised. A fix can open a new gap, slow a hot path or create a new race.
 
+## Time log
+
+You, the developers and the auditors write log lines, so the time report at G5 can show where the feature's time went. Write each line as plain text, on its own line: not in a code block, and not through a tool. The code spans below only show the text; write it without the backticks. Write each start line in its own short message, before the step's first tool call. Lines in one message share its time, and long text can be lost. If the step has no tool call (the handoff, the report, a gate or alert message), put its start line first in that message.
+
+- **Format:** `[skill-log] skill=<name> event=<start|end> step=<step> task=<id> round=<n> feature=<feature>`. The fields are space-separated `key=value` pairs, and a value has no spaces. `skill` and `event` are required; the others are optional.
+- **An end line** repeats its start line, with `event=end` in place of `event=start`.
+- **Phases:** when you start a phase, write `[skill-log] skill=github-dev-squad event=start step=phase-<n> feature=<feature>` (for example, `step=phase-4`). Write its end line when the phase's work is done.
+- **Gates:** when you send a gate, write `[skill-log] skill=github-dev-squad event=start step=gate-<G> feature=<feature>` (for example, `step=gate-G3`). Write its end line when the commander answers. G4 is `step=gate-G4-<group>`; in the final pass the group is `final`, and its gate is `gate-G4-final`. G6 is asked once per review round: write `step=gate-G6-<n>`, with `<n>` the review round (1, 2, …). A G5 asked again after the push, for a CI fix that changes behavior (Phase 6, step 7), is `gate-G5` again.
+- **Critical alerts:** when you send an alert, write `[skill-log] skill=github-dev-squad event=start step=gate-alert-<n> feature=<feature>`, with `<n>` its number in the "Critical alerts" table. Write its end line at the commander's decision.
+- **A gate asked again:** a request for changes is an answer. Write the gate's end line, then a new start line when you ask again.
+- **Every line you write has `feature=<feature>`.** The script finds the feature by it.
+- **Gate times:** you can't read the clock, so you don't record times as you go. After the commander answers G5, and before you push or open the pull request, run the script again (Phase 6, step 6). Copy Sent and Answered (UTC) for each gate, G5 included, from the script's gate table into the "Gate times" table in `tasks.md`: one row each time a gate was asked, including G4 per group and each critical alert. Copy the times as printed. If a gate row shows Unclosed yes, write `unclosed` in Answered. G5 asked again for a CI fix, G6, and the critical alerts raised after the pull request is open (while CI runs, or in Phase 7) are not added to `tasks.md`; they show only in the script's output.
+- **The report reads these names.** The script relies on the step names `develop`, `audit` and `structure-audit`, the `gate-` prefix, and `coupling-cohesion-review` for the structure reviewer. Renaming them breaks the report. The first line of a pass names the agent's role.
+- **The open `phase-6` span:** the script runs at G5, before Phase 6 ends, so the report shows `phase-6` as unclosed. That is expected.
+
+The developer and auditor briefs carry their own lines. The review skills log themselves.
+
 ---
 
 ## The flow
@@ -64,7 +83,7 @@ Phase 4 Build (units) ──► Phase 5 Structure review ──G4──► refac
 Phase 7 Review feedback ──G6──► push fixes, reply
 ```
 
-Phases 1–5 each write a spec file and one HTML report. Formats are in [references/spec-and-reports.md](references/spec-and-reports.md).
+Phases 1–5 each write a spec file and one HTML report; Phase 6 adds `report-final.html`. Formats are in [references/spec-and-reports.md](references/spec-and-reports.md).
 
 ### Phase 0 — Size up the site
 
@@ -113,16 +132,17 @@ Phases 1–5 each write a spec file and one HTML report. Formats are in [referen
 For each wave:
 
 1. **Isolate.** If the wave has more than one unit, give each unit its own worktree on its own local branch, cut from the feature branch: `git worktree add <path> -b <feature>--<task_id>`. Use the runtime's worktree isolation if it has one. Check first that the project installs and builds there; some projects need dependencies installed per worktree, or rely on ignored local files. If it can't build there, run the units in the shared tree instead (their files do not overlap), and run full builds one at a time.
-2. **Dispatch** one developer per task, with the brief from `references/developer.md` filled in.
-3. When a developer returns its **handoff note**, dispatch its auditor with the note and the brief from `references/auditor.md`.
+2. **Dispatch** one developer per task, with the brief from `references/developer.md` filled in. Its `{round}` is 1 (see step 5).
+3. When a developer returns its **handoff note**, dispatch its auditor with the note and the brief from `references/auditor.md`. Its `{round}` is the developer's round (see step 5).
 4. If the auditor's verdict is `critical alert`, follow "Critical alerts" now.
 5. **Relay** the auditor's findings to the same developer. After each fix, the auditor audits again in full (rule 10). Repeat until the auditor's verdict is `pass`, or until round 3 (then escalate, rule 5).
+   **Round numbers.** Round 1 is the first developer and auditor pass. Each relay of findings, and the re-audit after it, is the next round, and that includes the fix and re-audit after a critical alert. A fix after a failed merge (step 6) or a failed CI check (Phase 6, step 7) is also a new round. When you continue an agent instead of sending a new brief, give it the new round number. A re-audit with no new developer pass (for example, after a declined alert) keeps the same round. This `round=` number counts every pass; rule 5's limit of 3 still leaves out the rounds that rule excludes.
 6. **Merge** each unit's branch into the feature branch locally. Run the full build and tests once. If they fail, send the failure to the unit whose files are involved. Then remove the unit's worktree and branch.
 7. Tick the tasks in `tasks.md`. Add each unit's evidence files to `<spec root>/<feature>/evidence/`.
 
 ### Phase 5 — Structure review → G4 (after each task group)
 
-1. When a task group is done, run `coupling-cohesion-review` on the code that the group added or changed (`git diff <base>...HEAD`), and on the units it talks to.
+1. When a task group is done, dispatch a subagent to run `coupling-cohesion-review` on the code that the group added or changed (`git diff <base>...HEAD`), and on the units it talks to. Give it the task id `<group>` (`final` in the final pass).
 2. Turn each 🔴 red item into a refactor suggestion: where it is, why it hurts, and the simplest fix. Also flag 🟢 items that look over-engineered.
 3. **Performance check.** Dispatch an auditor in structure-review mode (see `references/auditor.md`) with the reviewed code and the suggestion list. Tell it the change under review: the group's code, or the whole change in the final pass. It runs `performance-review` on the same code and rates the performance effect of each suggestion. Last, it runs `race-condition-review` on the same code, for races between the group's tasks: state that more than one task's code touches. A suggestion whose fix would cause a critical performance issue is **rejected**. Keep it in the report with the reason and the evidence.
 4. **Contained critical items.** For each structure item scored 🔴 0 or 1, decide whether it is contained or ripples ("Critical alerts"). Then take each contained item, and each flaw or race the performance check marked `critical (contained)`:
@@ -136,16 +156,17 @@ For each wave:
 7. **G4** — send it to the commander. Wait for the all-clear on **which** of the suggestions and race fixes to do.
 8. Dispatch developer–auditor units for the approved refactors, the same way as Phase 4. Refactors must not change behavior: the auditor checks that the existing tests still pass, unchanged. A race fix may change behavior only in the race's bad interleaving: its auditor adds a test that forces that interleaving and fails without the fix.
 
-Run this phase once more over the whole change before Phase 6.
+Run this phase once more over the whole change before Phase 6. In this final pass, the group name in the auditor's brief is `final`, and its gate is `gate-G4-final`.
 
 ### Phase 6 — Pull request → G5
 
 1. Collect from the auditors: test counts, coverage, e2e results and the evidence files (screenshots, videos).
 2. Tidy the local commits on the feature branch if the project's conventions ask for it (for example, one commit per logical change, or the project's commit message format). Keep every commit buildable.
 3. Write the description with [references/pr-description.md](references/pr-description.md), using `crystal-clear`. If the project has a pull request template, fill in the template instead, and fit the reference's content into its sections.
-4. **G5** — show the commander: the full draft, the title, the base and feature branches, the commit list (`git log --oneline <base>..HEAD`), draft or ready, and how evidence will be shared (see the reference). Wait.
-5. After the yes: push, open the pull request, share the evidence, and read it back. See the reference for the exact order.
-6. **Watch CI.** Wait for the checks (`gh pr checks --watch`). If a check fails, read its log (`gh run view <run-id> --log-failed`), and send the failure to the unit whose files are involved, as in Phase 4 step 6. Pushing the fix is part of the G5 yes only if the fix is a CI fix with no behavior change; otherwise ask again.
+4. Run `python3 -I -B SKILL_DIR/scripts/time-report.py <projects-dir> --feature <feature>`, where `<projects-dir>` is the runtime's transcript folder for this project (in Claude Code, `~/.claude/projects/<project-slug>/`; in Kiro, `~/.kiro/sessions/`). Run it only after every subagent has finished. Render `report-final.html` with a short "Time spent" section from its output: time, tokens and estimated cost, or time and credits for a Kiro run (see [references/spec-and-reports.md](references/spec-and-reports.md)). If the script exits non-zero, put its message in "Time spent" instead of figures. The pull request description does not change.
+5. **G5** — show the commander: the full draft, the title, the base and feature branches, the commit list (`git log --oneline <base>..HEAD`), draft or ready, how evidence will be shared (see the reference), and `report-final.html`. Wait.
+6. After the yes, write the `gate-G5` end line first, in its own short message, then run the script again and copy the gate times, G5 included, into `tasks.md` (see "Time log"). Then push, open the pull request, share the evidence, and read it back. See the reference for the exact order.
+7. **Watch CI.** Wait for the checks (`gh pr checks --watch`). If a check fails, read its log (`gh run view <run-id> --log-failed`), and send the failure to the unit whose files are involved, as in Phase 4 step 6. Pushing the fix is part of the G5 yes only if the fix is a CI fix with no behavior change; otherwise ask again.
 
 ### Phase 7 — Review feedback → G6 (repeat per review round)
 
@@ -216,3 +237,4 @@ If the runtime can attach files to a message, attach the phase's HTML report and
 | `gh` is missing, not logged in, or the remote is not on GitHub | Do every local step. At G5, give the commander the push command and the description file to paste. Skip the CI and review steps that need `gh`. |
 | The commander has no write access to the repository (a fork flow) | Push the feature branch to the commander's fork, and open the pull request against the upstream repository (`gh pr create --repo <upstream> --head <fork-owner>:<branch>`). |
 | A CI check fails for a reason outside the change (flaky test, outage) | Re-run it once (`gh run rerun <run-id> --failed`) after a yes. If it fails again, tell the commander with the log lines. |
+| An agent stalls for a long time on one command | The command is waiting at a permission prompt. Ask the commander to allow-list the commands agents run on the folder they copy repos into (for example, the worktree or scratch folder), such as `cp` and `ln`. |
