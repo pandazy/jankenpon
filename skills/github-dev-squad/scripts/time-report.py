@@ -760,6 +760,14 @@ def toks(rec):
     return f"{n / 1e6:.1f}M | {cost}" if n >= 100000 else f'{n} | {cost}'
 
 
+def pct(part, whole):
+    """A share as a whole percent; '<1%' for a share above 0 and under 1%, '-' when there is no whole."""
+    if not whole:
+        return '-'
+    share = 100 * part / whole
+    return '<1%' if 0 < share < 1 else f'{share:.0f}%'
+
+
 def credits_note(r):
     """The Kiro note under the totals: where credits come from, and each session's check when it differs."""
     note = ("Credits come from Kiro's running credit totals, one rise per model call. "
@@ -808,8 +816,13 @@ def markdown(r):
     out += [f"| {x['skill']} | {x['step']} | "
             f"{'-' if x['skill'] in ('(no span)', '(auxiliary)') else mins(x['exclusive'])} | "
             f"{x['spans']} | {x['unclosed']} | {cells(x['tokens'])} |" for x in r['skills']]
-    out += ['', '## Per role', '', f'| Role | Agents | Working | {cols} |', '|---|---|---|' + dash]
-    out += [f"| {x['role']} | {x['agents']} | {mins(x['working'])} | {cells(x['tokens'])} |" for x in r['roles']]
+    # Shares are of the role rows, so each column adds up to 100% (Kiro auxiliary credits are in no role).
+    spent = '% credits' if kiro else '% cost'
+    work_sum, cost_sum = sum(x['working'] for x in r['roles']), sum(x['tokens']['cost'] for x in r['roles'])
+    out += ['', '## Per role', '', f'| Role | Agents | Working | % time | {cols} | {spent} |',
+            '|---|---|---|---|' + dash + '---|']
+    out += [f"| {x['role']} | {x['agents']} | {mins(x['working'])} | {pct(x['working'], work_sum)} | "
+            f"{cells(x['tokens'])} | {pct(x['tokens']['cost'], cost_sum)} |" for x in r['roles']]
     out += ['', '## Per task and round (inclusive)', '',
             f'| Task | Round | Step | Time | Spans | Unclosed | {cols} |', '|---|---|---|---|---|---|' + dash]
     out += [f"| {x['task']} | {x['round']} | {x['step']} | {mins(x['inclusive'])} | {x['spans']} | {x['unclosed']} | "

@@ -104,7 +104,7 @@ One report per phase. Each report is **one self-contained `.html` file**: inline
 
 ### Content
 
-Write the text with `crystal-clear`. Each report has these parts, in order:
+Write the text with [`crystal-clear`](https://github.com/pandazy/jankenpon/blob/main/skills/crystal-clear/SKILL.md). Each report has these parts, in order:
 
 1. **Header** — feature, phase, date, status (`awaiting review`).
 2. **The answer** — 2–4 sentences: what this phase decided or found.
@@ -114,7 +114,7 @@ Write the text with `crystal-clear`. Each report has these parts, in order:
    - *Design:* the architecture diagram, components, an evidence table with colored grade badges, and risks.
    - *Tasks:* a task table (ID, task, requirements, files, depends on), the waves as columns, and a dependency diagram.
    - *Refactor:* a table of findings (🔴/🟡/🟢 with score, where, why it hurts, fix — as changed by the performance check, performance effect, performance verdict) and a checkbox column the commander can use when replying. Leave out items already fixed as contained. Below it, a **Rejected suggestions** table (suggestion, the critical performance flaw it would cause, reason, evidence) with no checkbox, then the critical alerts raised in this phase and their decisions. Last, a **Race conditions** table with every race found for the group (from its task audits and the performance check), highest severity first: severity, where, interleaving and broken invariant, evidence, fix, and a checkbox column.
-   - *Final (G5):* a short **Time spent** section from the output of `scripts/time-report.py`: the totals, with the token total and the estimated cost; the top five skills and steps by time, and the top five by tokens; the gate waits; and a note on any unclosed spans (for the open `phase-6` span, see "Time log" in `SKILL.md`). Say that the cost is an estimate from list prices, and that the real bill depends on the platform. The skills-and-steps table also has `(no span)` rows (one per role that has such calls, Time `-`) for calls made while no span was open: rank them with the others, and label them as calls outside any span. Keep a `*` on a cost (part of that row's tokens have no price), and keep the script's note on unpriced tokens. For a Kiro run, the report has credits in place of tokens and estimated cost: give the credit total, the top five skills and steps by credits (sort the table by credits; the script sorts it by time), and the credits by role. Leave out the list-price, `*` and unpriced-token notes. Rank the `(auxiliary)` row with the skills and steps; it is not a role. Keep the script's credits note whole, with any check sentences it adds. If the script exits non-zero, put its message here instead of figures.
+   - *Final (G5):* a short **Time spent** section from the output of `scripts/time-report.py`: the totals, with the token total and the estimated cost; the top five skills and steps by time, and the top five by tokens; a **By role** table copied from the script's Per role table (Role, Agents, Working, % time, Tokens, Est. cost, % cost; for Kiro, Credits and % credits); the gate waits; and a note on any unclosed spans (for the open `phase-6` span, see "Time log" in `SKILL.md`). Say that the cost is an estimate from list prices, and that the real bill depends on the platform. The skills-and-steps table also has `(no span)` rows (one per role that has such calls, Time `-`) for calls made while no span was open: rank them with the others, and label them as calls outside any span. Keep a `*` on a cost (part of that row's tokens have no price), and keep the script's note on unpriced tokens. For a Kiro run, the report has credits in place of tokens and estimated cost: give the credit total, the top five skills and steps by credits (sort the table by credits; the script sorts it by time), and the By role table with its credits. Leave out the list-price, `*` and unpriced-token notes. Rank the `(auxiliary)` row with the skills and steps; it is not a role. Keep the script's credits note whole, with any check sentences it adds. If the script exits non-zero, put its message here instead of figures.
 5. **Traceability** (design and tasks) — requirement → design section → task. Show a gap in red.
 
 ### Style
@@ -122,6 +122,7 @@ Write the text with `crystal-clear`. Each report has these parts, in order:
 - Readable width (about 960px), system font stack, light background, good contrast.
 - Color only to carry meaning: green = ok/measured/reproduced/strong/low, amber = weak/yellow/medium, red = gap/guess/red/high/critical. Always pair color with a text label.
 - Diagrams: simple boxes and arrows in SVG. Keep labels short. If a diagram needs more than about 12 boxes, split it.
+- Charts: follow [`evidence-driven-reasoning`](https://github.com/pandazy/jankenpon/blob/main/skills/evidence-driven-reasoning/SKILL.md), C5 "Visualize", for both how to choose each chart (by the shape of its data) and how to draw it (a title that says what it shows, readable labels and units on every axis, a colorblind-safe palette that also works in grayscale).
 
 ### Delivery
 
