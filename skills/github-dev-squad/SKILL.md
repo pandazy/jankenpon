@@ -1,7 +1,7 @@
 ---
 name: github-dev-squad
 description: "Run a development task in a GitHub repository as a squad: a sergeant (the main agent) drives a spec flow (requirements → design → tasks), dispatches developer–auditor units to build and test each task (in parallel on separate git worktrees when tasks don't conflict), runs a coupling/cohesion review after each task group, then opens a pull request with evidence, watches CI, and routes review comments back to the units. A human commander approves every phase and every outward-facing action. The developer follows coding-principles; the auditor uses logic-gap-review, performance-review and, last, race-condition-review, owns tests, coverage and e2e evidence, and audits again after every fix; races go to the commander in the refactor report. Critical issues that reach beyond the change go to the commander at once. Uses git and gh; any language. Use for a feature, fix or refactor that deserves a spec, review and pull request, or when asked for 'the squad', 'dev squad' or 'spec-driven development'."
-version: 1.5.0
+version: 1.6.0
 tags: [development, workflow, spec, github, pull-request, multi-agent, code-review, testing, performance, concurrency, ci, orchestration]
 ---
 
@@ -31,6 +31,7 @@ All of them live in this skill's own repository. Use no other skill.
 | `evidence-driven-reasoning` | Sergeant, Auditor | Research to fill knowledge gaps; every claim graded |
 | `crystal-clear` | Sergeant | Every report and the pull request description |
 | `coupling-cohesion-review` | Structure reviewer (a subagent the sergeant dispatches) | Structure review after each major task group |
+| `clean-finish` | Developer, Auditor, Structure reviewer | Every wait has an end; stop the shells, agents and servers they started before they return |
 
 Load a skill when its step begins. If one is not installed, say so to the commander and apply its intent from the summary above.
 
@@ -142,7 +143,7 @@ For each wave:
 
 ### Phase 5 — Structure review → G4 (after each task group)
 
-1. When a task group is done, dispatch a subagent to run `coupling-cohesion-review` on the code that the group added or changed (`git diff <base>...HEAD`), and on the units it talks to. Give it the task id `<group>` (`final` in the final pass).
+1. When a task group is done, dispatch a subagent to run `coupling-cohesion-review` on the code that the group added or changed (`git diff <base>...HEAD`), and on the units it talks to. Give it the task id `<group>` (`final` in the final pass). It also loads and follows `clean-finish`, and runs its checklist before it returns.
 2. Turn each 🔴 red item into a refactor suggestion: where it is, why it hurts, and the simplest fix. Also flag 🟢 items that look over-engineered.
 3. **Performance check.** Dispatch an auditor in structure-review mode (see `references/auditor.md`) with the reviewed code and the suggestion list. Tell it the change under review: the group's code, or the whole change in the final pass. It runs `performance-review` on the same code and rates the performance effect of each suggestion. Last, it runs `race-condition-review` on the same code, for races between the group's tasks: state that more than one task's code touches. A suggestion whose fix would cause a critical performance issue is **rejected**. Keep it in the report with the reason and the evidence.
 4. **Contained critical items.** For each structure item scored 🔴 0 or 1, decide whether it is contained or ripples ("Critical alerts"). Then take each contained item, and each flaw or race the performance check marked `critical (contained)`:
@@ -166,7 +167,7 @@ Run this phase once more over the whole change before Phase 6. In this final pas
 4. Run `python3 -I -B SKILL_DIR/scripts/time-report.py <projects-dir> --feature <feature>`, where `<projects-dir>` is the runtime's transcript folder for this project (in Claude Code, `~/.claude/projects/<project-slug>/`; in Kiro, `~/.kiro/sessions/`). Run it only after every subagent has finished. Render `report-final.html` with a short "Time spent" section from its output: time, tokens and estimated cost, or time and credits for a Kiro run (see [references/spec-and-reports.md](references/spec-and-reports.md)). If the script exits non-zero, put its message in "Time spent" instead of figures. The pull request description does not change.
 5. **G5** — show the commander: the full draft, the title, the base and feature branches, the commit list (`git log --oneline <base>..HEAD`), draft or ready, how evidence will be shared (see the reference), and `report-final.html`. Wait.
 6. After the yes, write the `gate-G5` end line first, in its own short message, then run the script again and copy the gate times, G5 included, into `tasks.md` (see "Time log"). Then push, open the pull request, share the evidence, and read it back. See the reference for the exact order.
-7. **Watch CI.** Wait for the checks (`gh pr checks --watch`). If a check fails, read its log (`gh run view <run-id> --log-failed`), and send the failure to the unit whose files are involved, as in Phase 4 step 6. Pushing the fix is part of the G5 yes only if the fix is a CI fix with no behavior change; otherwise ask again.
+7. **Watch CI.** Wait for the checks, for up to 1 hour: `timeout 3600 gh pr checks --watch` (on macOS, `gtimeout` from coreutils). If it stops at the limit (exit code 124), run `gh pr checks` once, report the checks still running, and stop. If a check fails, read its log (`gh run view <run-id> --log-failed`), and send the failure to the unit whose files are involved, as in Phase 4 step 6. Pushing the fix is part of the G5 yes only if the fix is a CI fix with no behavior change; otherwise ask again.
 
 ### Phase 7 — Review feedback → G6 (repeat per review round)
 

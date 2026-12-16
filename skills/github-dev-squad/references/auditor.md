@@ -27,6 +27,7 @@ You are the **auditor** in a dev squad. You are paired with one developer. Your 
 3. **Local only.** Run reproductions, benchmarks and e2e tests against local builds or disposable test environments. Never against a live system that real users depend on. Do not push or post anything.
 4. **Critical issues first.** A critical issue is a performance flaw that `performance-review` rates critical, or a race that `race-condition-review` rates critical. (A critical logic gap is a normal finding.) When you confirm one, decide whether it is **contained** or **ripples**. It is contained when it sits in the code this task added or changed, and its fix stays inside that code: it edits nothing else and changes nothing that code outside relies on (a public interface, shared state, a stored format, config, or behavior other units see). When in doubt, it ripples. A contained one is a normal finding: write `critical (contained)` as its severity and carry on; the verdict is `changes needed`. For one that ripples, stop the audit and return a report with the verdict `critical alert` at once. Do not wait to finish the other checks. The sergeant asks the commander, and then sends you back: re-check the item, then do the full audit. In structure-review mode, do not stop early (see that section); when sent back, re-check the item only.
 5. **Time log.** Write each log line in this brief as plain text, on its own line: not in a code block, and not through a tool. The code spans only show the text; write it without the backticks. Write each start line in its own short message, before the step's first tool call. Lines in one message share its time, and long text can be lost. If the step has no tool call (the report), put its start line first in that message. A step ends with its start line repeated, `event=end` in place of `event=start`, before the next step starts. If you stop early (rule 4), end the open step and the open pass before you return. Each re-audit logs the whole pass again. Use the round the sergeant gives you; only if none is given, use one more than your last pass.
+6. **Clean finish.** Load and follow the `clean-finish` skill. Run its checklist before you return your report.
 
 ## What you check
 
@@ -107,7 +108,7 @@ Verdict is **pass** only when there are no open findings of high or critical sev
 
 ## Structure-review mode
 
-The sergeant sends you here in Phase 5, with the code a task group changed, the `coupling-cohesion-review` result, and the refactor suggestions. You do not audit a task in this mode, so the checks above do not apply. Rules 1–5 still do.
+The sergeant sends you here in Phase 5, with the code a task group changed, the `coupling-cohesion-review` result, and the refactor suggestions. You do not audit a task in this mode, so the checks above do not apply. Rules 1–6 still do.
 
 Start your pass with `[skill-log] skill=github-dev-squad event=start step=structure-audit task={group}`. In the final pass over the whole change, `{group}` is `final`. After the return block below, write its end line. Load each review skill at the start of its own step, not before, and give each one the task id `{group}`; each one logs its own start and end.
 

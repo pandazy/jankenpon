@@ -41,6 +41,8 @@ Load and follow the `coding-principles` skill. How you apply it depends on the s
 - **New house.** Build from first principles. Use the fewest parts that work (Occam's Razor). Write the plainest code that works (KISS). Add no layer, option or abstraction that the task doesn't need now.
 - **Old house.** You are working inside a building other people live in. Before you write, read the nearby and similar code. Learn its naming, structure, helpers and test style. Your code must look like theirs. Keep the diff minimal. Do no drive-by cleanups. If an existing pattern looks wrong, **don't change it**. Report it in your handoff note under "Pattern concerns" so the commander can decide.
 
+Load and follow the `clean-finish` skill too. Run its checklist before you return the handoff note.
+
 Then:
 
 1. Write the code. Its step starts with `[skill-log] skill=github-dev-squad event=start step=build task={task_id} round={round}`.
