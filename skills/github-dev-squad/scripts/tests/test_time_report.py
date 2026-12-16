@@ -805,7 +805,11 @@ class TokenReport(TempTree):
         for want in ['| Elapsed | Working | Idle | Agent hours | Tokens | Est. cost |',
                      '| squad | read | 2.0 min | 1 | 0 | 2.0M | $40.00 |',
                      '| (no span) | developer | - | 0 | 0 | 1100 | $0.00 |',
-                     '| Role | Agents | Working | Tokens | Est. cost |',
+                     '| Role | Agents | Working | % time | Tokens | Est. cost | % cost |\n|---|---|---|---|---|---|---|\n',
+                     # shares of the role rows: time 6, 5 and 1 of 12 min; nearly all the cost is the developer's
+                     '| sergeant | 1 | 6.0 min | 50% | 100 | $0.00* | <1% |',
+                     '| developer | 1 | 5.0 min | 42% | 2.0M | $40.01 | 100% |',
+                     '| other | 1 | 1.0 min | 8% | 7 | $0.00 | <1% |',
                      '| A1 | 1 | develop | 4.0 min | 1 | 0 | 2.0M | $40.00 |',
                      'Est. cost uses list prices built into the script; the real bill depends on the platform and plan. '
                      "30 tokens are from models with no price and have no cost (* part of the row's tokens have no "
@@ -1065,7 +1069,11 @@ class KiroReport(TempTree):
                      '| Skill | Step | Time | Spans | Unclosed | Credits |\n|---|---|---|---|---|---|\n',
                      '| squad | read | 2.0 min | 1 | 0 | 4.00 |', '| (no span) | developer | - | 0 | 0 | 1.00 |',
                      '| (auxiliary) | - | - | 0 | 0 | 0.25 |',
-                     '| Role | Agents | Working | Credits |\n|---|---|---|---|\n', '| developer | 1 | 5.0 min | 5.00 |',
+                     '| Role | Agents | Working | % time | Credits | % credits |\n|---|---|---|---|---|---|\n',
+                     # shares of the role rows: time 10, 5 and 3 of 18 min; credits 1.75, 5 and 1.5 of 8.25
+                     # (the 0.25 auxiliary credits are in no role)
+                     '| sergeant | 1 | 10.0 min | 56% | 1.75 | 21% |', '| developer | 1 | 5.0 min | 28% | 5.00 | 61% |',
+                     '| auditor | 1 | 3.0 min | 17% | 1.50 | 18% |',
                      '| Task | Round | Step | Time | Spans | Unclosed | Credits |\n|---|---|---|---|---|---|---|\n',
                      '| A1 | 1 | audit | 3.0 min | 1 | 0 | 1.50 |',
                      "Credits come from Kiro's running credit totals, one rise per model call. A subagent's credits go "
@@ -1261,6 +1269,13 @@ class RoleFallback(TempTree):
                      say(25, L(ds, 'end', step='read', task='A2')), say(26, L(ds, 'end', step='develop', task='A2')))}
         r = json.loads(run('time-report', self.write(files), '--feature', 'f', '--json')[1])
         self.assertEqual({x['role'] for x in r['roles']}, {'sergeant', 'developer'})
+
+
+
+class Shares(unittest.TestCase):
+    def test_pct(self):
+        self.assertEqual([S.pct(p, w) for p, w in ((1, 4), (2, 3), (0, 5), (1, 1000), (5, 1000), (10, 1000), (1, 0), (0, 0))],
+                         ['25%', '67%', '0%', '<1%', '<1%', '1%', '-', '-'])
 
 
 if __name__ == '__main__':
