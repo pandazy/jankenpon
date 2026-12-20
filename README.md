@@ -9,6 +9,7 @@ This repo holds skills for AI agents. Each skill is a folder in `skills/`:
 - **crystal-clear**: Write answers in plain words so any reader understands them the first time.
 - **evidence-driven-reasoning**: Support every conclusion with evidence, and check its weak points before anyone acts on it.
 - **github-dev-squad**: Plan, build, test and open a pull request for a GitHub task with a team of agents, and get a person's approval at each step.
+- **jest-import-mock**: Mock imported modules in Jest or Vitest so each test gets the mock it expects and nothing leaks between tests.
 - **logic-gap-review**: Find bugs in the cases the code does not handle, and give an input that triggers each bug.
 - **performance-review**: Find what makes the code slow or use too much memory, rank each problem, and show the code that causes it.
 - **race-condition-review**: Find bugs that depend on timing, rank each one, and show the order of events that triggers it.

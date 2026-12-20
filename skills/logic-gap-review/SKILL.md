@@ -1,7 +1,7 @@
 ---
 name: logic-gap-review
-description: "Find bugs in the cases code never wrote down. Pick a review candidate, map its logic nodes (decisions, hidden branches, coercion, data flow, trust boundaries, resources, error paths, state), work out what each node leaves out, check what a real input can reach, and classify the outcome: crash, injection, wrong result (such as 'undefined' or NaN), security bypass, data corruption, hang, concurrency fault, silent failure, data exposure or resource leak. Uses boundary values, gap checks, basis paths, MC/DC, data flow and sibling comparison. Read-only; outputs a graded list of loopholes with concrete trigger inputs for fix or triage work elsewhere. Any language. Optional stdlib Python scripts rank candidates, list nodes, and check the list. Use to hunt edge-case bugs, find missing branches, review logic for loopholes, or answer 'what inputs break this?'."
-version: 1.1.0
+description: "Find bugs in the cases code never wrote down. Pick a review candidate, map its logic nodes (decisions, hidden branches, coercion, data flow, trust boundaries, resources, error paths, state), work out what each node leaves out, check what a real input can reach, and classify the outcome: crash, injection, wrong result (such as 'undefined' or NaN), security bypass, data corruption, hang, concurrency fault, silent failure, data exposure or resource leak. Uses boundary values, gap checks, basis paths, MC/DC, data flow and neighbour comparison (siblings, the code's own contract, the design, its users). Read-only; outputs a graded list of loopholes with concrete trigger inputs for fix or triage work elsewhere. Any language. Optional stdlib Python scripts rank candidates, list nodes, and check the list. Use to hunt edge-case bugs, find missing branches, review logic for loopholes, or answer 'what inputs break this?'."
+version: 1.3.0
 tags: [code-review, bugs, edge-cases, boundary-testing, branch-coverage, cyclomatic-complexity, mcdc, data-flow, injection, security, robustness]
 ---
 
@@ -64,7 +64,7 @@ Set the severity from the category and from how easy the trigger is.
 | **Medium** | Needs unusual but valid input, or an internal caller; C3 on displayed values; C8 that hides a real failure; C10 on a busy path. |
 | **Low** | Needs input that only another bug or a misconfiguration could produce; a cosmetic wrong result. |
 
-Adjust by **one level at most**, and say why. **Raise** it when a normal user action triggers it, or the code runs on every request. **Lower** it when the trigger needs an administrator or a trusted internal caller, or when an upstream check makes it unlikely but not impossible.
+Adjust by **one level at most**, and say why. **Raise** it when a normal user action triggers it, or the code runs on every request. **Lower** it when the trigger needs an administrator or a trusted internal caller, when an upstream check makes it unlikely but not impossible, or when only a public function accepts the trigger and no caller sends it today.
 
 ---
 
@@ -120,7 +120,7 @@ Find as many logic nodes as you can. Go through every family and list each node 
 | **Data flow** | A variable assigned on some paths but used on all of them; a value reassigned inside a branch; a default that hides a missing value; a mutable default or shared object changed in place. |
 | **Trust boundaries** | Where outside data enters (**sources**) and where it reaches an interpreter, the file system, the network or a privileged action (**sinks**). Each source-to-sink route is a node. |
 | **Resources** | Every acquire (open, connect, lock, allocate, subscribe) and its release on **every** exit, including error paths. |
-| **Error paths** | Each `catch`, error return and early exit: what it hides, what it returns, and what state it leaves behind. |
+| **Error paths** | Each `catch`, error return, early exit and `finally`, and each call whose result says whether it worked (a returned boolean, error value or status code): what it hides, what it returns, and what state it leaves behind. Also each callback or promise started without being awaited, since its errors land somewhere else. |
 | **State and order** | Status fields and state machines; "call A before B" rules; retry and idempotency; shared state touched by concurrent callers. The script does not detect these. Find them by reading. |
 
 **Completeness check.** For each function, compute the cyclomatic complexity, `v(G) = decisions + 1`. This is the number of independent paths through it. If the decisions you listed add up to fewer than `v(G) - 1`, you missed a node. Go back and find it.
@@ -135,17 +135,42 @@ For each node, list the inputs and states it does not handle on purpose. Use all
 4. **Basis paths.** Choose `v(G)` independent paths. Start from a typical path, then flip one decision at a time. If no input can take a path, that is a finding: dead code or two checks that contradict each other.
 5. **Data flow.** On every path, check that each variable is assigned before use and still holds the value the code expects.
 6. **Hidden-branch checklist.** For each operation in the hidden-branch and type-coercion families, ask what happens with zero, missing, empty, malformed, overflow, timeout, NaN and the wrong type.
-7. **Sibling comparison.** Compare the node with similar code: the other handler, the create and update pair, the same check in another file. A check that one has and the other lacks is a strong lead. Coverage tools cannot find this kind of gap.
-8. **Error paths.** For each `catch` and early return, check what state the code leaves behind (half-done writes, held resources) and what the caller is told.
+7. **Neighbour comparison.** Code is often wrong only next to something: a check its twin has, a rule its own comment states, a promise the design made. Coverage tools cannot find this kind of gap. For each reviewed function, read the whole file it is in, not only the changed lines, and compare it with each of these neighbours that exists:
+   - **Siblings**: similar code, such as the other handler, the create and update pair, the same check in another file, or the branch next to it. A guard, an idempotency check or an error split that one has and the other lacks is a strong lead.
+   - **Its own contract**: its doc comment, its type or interface (an optional `field?` that the code treats as required), its header comment and the names it uses. Code that does something other than what its own words say is a loophole, whichever one is wrong.
+   - **The design or plan**: when the caller gives you a spec, design, plan or task list, find the lines about this code. A limit, a fallback or a "use X, not Y" note that the code does not follow is a loophole.
+   - **Its users**: the code that consumes its result or enforces the same rule, such as an engine that skips what a validator rejects, or every reader of a value that is now split in parts. A rule that differs between the two places is a loophole in one of them.
+
+   Report what you compared under "Neighbours checked" in Step 7, including the comparisons that found nothing.
+8. **Error paths: which error goes where.** Checking that an error is caught is not enough. A common error-path bug is a real error sent to the wrong branch. For each error-path node, fill one row per error that can reach it. In "State it leaves", look for half-done writes and held resources:
+
+   | Node | Error that reaches it | Should mean | State it leaves | What the caller is told |
+   |---|---|---|---|---|
+   | `stopDaemon` catch around `process.kill` (worked example below) | ESRCH | the process is gone | pidfile deleted | "stopped" |
+   | same | EPERM | alive, owned by someone else | pidfile deleted (wrong) | "stopped" (wrong) |
+
+   - **List the errors by kind, not as "an error".** Use the platform's codes or types: ENOENT, EACCES, EPERM, ESRCH, EEXIST, a timeout, a parse error, a rejected promise, a thrown callback. Ask which of them each call in the `try` can really raise. Two errors that need different handling but share one branch are a loophole.
+   - **"Read failed" and "content bad" are different.** A store that resets itself on bad data must not reset on a read error such as EACCES. Then check the next write too: an empty copy saved after a read error destroys the data just as well.
+   - **Check these shapes**, each a common loophole:
+     - *Try too wide*: the `try` also covers work that is not the call its `catch` is meant for, such as a callback run after a send, so a callback error is reported as a send failure.
+     - *Setup before the try*: a step that can throw (a folder lookup, a file read, a path resolve) placed just before the guarded block, so its error skips the handling.
+     - *Throwing cleanup*: a `finally` or `close` that can throw, and so replaces a good return value or hides the first error.
+     - *Unread result*: a call that reports failure by its return value (a boolean, an error value, a status code), and that return value is never checked.
+     - *Throw before the promise*: a function that returns a promise but is not itself `async` can throw before it returns one, so callers that handle only rejection miss the error.
+     - *Catch that skips its report*: a branch that recovers but never calls the logger, callback or notice that the success path calls.
+     - *Fire and forget*: a promise or callback started without being awaited, after the user has already been told it worked, so a later failure is invisible.
+   - **Apply item 7 to errors too.** If another function treats the same error differently, one of them is wrong.
+
+   Report the table under "Error paths checked" in Step 7, including the rows that were fine.
 
 ### Step 4: Check reachability
 
 For each missing case:
 
 1. **Write a trigger input**: a concrete value or state, not a description. For example, `size = 5`, `items = [{amount: "10"}]`, `name = "x'"`.
-2. **Trace it back** to an entry point. Check every validation, type check, schema, middleware and caller on the way.
+2. **Trace it back** to an entry point. Check every validation, type check, schema, middleware and caller on the way. A **public function** (exported from its module, part of a library or class interface, or a documented command) is an entry point itself. A caller that happens not to send the value today is not a blocking check, because the next caller may send it. Only a check that rejects the value counts.
 3. **Decide**:
-   - **Reachable**: nothing on the path blocks it. Carry it to Step 5.
+   - **Reachable**: nothing on the path blocks it. Carry it to Step 5. If it is reachable only through a public function that no caller uses this way today, say so in the note. That is a reason to lower its severity (see "Severity"; one level at most in all).
    - **Blocked upstream**: mark it *dismissed* and cite the blocking check as `file:line`. If that check is the only protection, say so in the note, because removing it would expose the node.
    - **Unknown**: the path runs through code you cannot see, such as another service or dynamic dispatch. Mark it *suspected* and say what would settle it.
 
@@ -175,9 +200,11 @@ Default to the chat. Write a file only when asked. Use plain words, and lead wit
 2. **Loopholes**: one table, with critical items first, then high, medium and low.
 3. **Suspected**: items you could not confirm, each with the check that would settle it.
 4. **Dismissed**: missing cases blocked upstream, each with the blocking check. Readers use this list to spot false alarms and protection that rests on a single check.
-5. **Limits**: what you reviewed and skipped, the nodes you could not trace, and the one observation that would change the list most.
+5. **Error paths checked**: the table from Step 3, item 8, one row per error and node, the fine rows included. It shows the reader which errors were considered, so a missing row is easy to spot. If the code has no error paths, say so in one line.
+6. **Neighbours checked**: from Step 3, item 7, one line per reviewed function: each neighbour compared (`file:line` or the spec line) and the result, for example "`setBackend` vs sibling `setModel` (`router.ts:640`): the sibling re-checks the cancel after the fetch, this one does not → L3". Write "none found" for a kind of neighbour that does not exist, so the reader can tell it was looked for.
+7. **Limits**: what you reviewed and skipped, the nodes you could not trace, and the one observation that would change the list most.
 
-When the list feeds another tool or agent, write it as JSON first, then check it and print the tables from it with `check_loopholes.py --markdown`. That keeps the tables and the JSON identical. Use one object per item:
+When the list feeds another tool or agent, write it as JSON first, then check it and print the tables from it with `check_loopholes.py --markdown`. That keeps the tables and the JSON identical. The "Error paths checked" table and the "Neighbours checked" list are not part of the JSON: write them by hand after the printed tables. Use one object per item:
 
 | Field | Needed for | Value |
 |---|---|---|
@@ -261,6 +288,7 @@ The header's `decisions` count is `v(G) - 1`. One row can count more than once (
 - Code outside any function (module top level) is not listed.
 - `maybe-unassigned` and `mutable-default` exist for Python only. Data flow in other languages needs reading.
 - State-and-order nodes, `+` between strings and numbers, and most concurrency faults are not detected.
+- In the error-path family, only handlers that hide the error are listed (and, in Go, results discarded with `_`). A `finally` that can throw, an unread result in other languages, a promise started without `await`, and a catch that receives the wrong error are not listed. Find them by reading (Step 3, item 8).
 - A sink is flagged only when its argument looks built or variable. A constant argument passed through a variable looks variable.
 
 ### `check_loopholes.py`: check the list and print the tables
@@ -329,12 +357,33 @@ function label(record)    { return `Item ${record.name}`; }
 - `sumValues([{}])` returns `NaN`.
 - `label({})` returns `"Item undefined"`.
 
+**JavaScript: two errors share one branch (C5, with a C8 silent failure).**
+
+```js
+function stopDaemon(pid, pidPath) {
+  try {
+    process.kill(pid, 'SIGTERM');
+  } catch {
+    // the process is already gone
+  }
+  fs.unlinkSync(pidPath);
+  return 'stopped';
+}
+```
+
+- *Error paths table*: `process.kill` can throw ESRCH (no such process) or EPERM (the process is alive but owned by another user). The `catch` treats both as "gone".
+- *Trigger*: a `pid` owned by another user. The result is `'stopped'`, and the pidfile of a live process is deleted, so the next start runs a second copy.
+- *Neighbour comparison*: a liveness check elsewhere in the same code that treats EPERM as "alive" is the strong lead. The two disagree on the same error.
+- *The twin*: if the code also has a SIGKILL fallback with the same `catch`, it has the same loophole. List it in `also_at`, so one fix covers both.
+
 ---
 
 ## Anti-patterns
 
 - **Nodes without reachability.** A missing case behind a strict upstream check is not a loophole. Dismiss it and give the reason.
 - **Pattern-match verdicts.** Rating something critical because it "looks like" a query built from strings, without reading where the string comes from. A script row is weak evidence.
+- **"Caught" read as "handled".** A `catch` that logs and goes on is not proof the error path is right. Ask which errors reach it and what each one should mean.
+- **Reading the changed lines alone.** Many loopholes show only next to something else: a sibling, the code's own comment, the plan, or the code that uses the result. Read the whole file and those neighbours.
 - **Stopping at explicit branches.** Most loopholes hide inside operations (division, lookup, coercion, I/O), not in `if` statements.
 - **Descriptions instead of triggers.** "Bad input might break it" is not a trigger. Write the value.
 - **One item per line.** Group by root cause, and list the other places in `also_at`.

@@ -85,5 +85,6 @@ The auditor writes tests from this note, so make it complete and exact.
 - Take critical advice seriously. Fix each finding, or reply with evidence that it is not a problem (for example, a `file:line` of an upstream check that blocks it).
 - A fix the commander approved after a critical alert is not open to debate. Apply it as given. If you cannot, say why and stop.
 - For DRY findings: reuse the existing helper, or pull the repeated new code into one place. Keep to the project's style when you do it.
-- After your fixes, re-run the build and tests, commit, and send an updated handoff note. List what changed per finding.
+- **Fix the twins too.** A fix often misses the same bug one branch over. Before you fix a finding, name its shape in a few words, for example "a catch that treats every error code alike", "a control-character class only partly stripped" or "a test that assumes one platform". Then search the whole change, code and tests, for that shape: the sibling branch, the rest of the error codes or characters, the other callers and the other tests. Fix each one in your files. If one is in a file you do not own, do not edit it: list it, and say so.
+- After your fixes, re-run the build and tests, commit, and send an updated handoff note. List what changed per finding, and for each one either "Same shape also at: file:line, …" or "Same shape: none found (searched: …)".
 - Each set of findings starts a new round. Log the whole pass again (see "Time log"). Use the round the sergeant gives you; only if none is given, use one more than your last pass.

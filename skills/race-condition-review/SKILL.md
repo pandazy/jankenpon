@@ -1,7 +1,7 @@
 ---
 name: race-condition-review
 description: "Find race conditions in source code, pseudo code or a design (frontend, backend, distributed systems, databases, event loops, threads, message queues). Map who runs at the same time (actors), what they share (state), and where another actor can step in (race windows). Build the happens-before order the system actually enforces, find access pairs it leaves unordered, and keep only those that break a stated invariant. Classify each by race pattern (check-then-act, lost update, order violation, stale async result, partial state, duplicate message, fault timing, isolation anomaly, lifecycle, locks, stampede) and impact (security or limit bypass, data loss, wrong result, crash, deadlock, wasted resources, leak, cross-user exposure, divergence); rate severity from impact and who can trigger it; give a concrete interleaving for every item. Read-only; local reproduction only. Any language. Optional stdlib Python scripts list candidates and check the report."
-version: 1.1.0
+version: 1.2.0
 tags: [concurrency, race-condition, toctou, atomicity, distributed-systems, event-driven, idempotency, isolation, deadlock, security, code-review, design-review]
 ---
 
@@ -143,6 +143,7 @@ For the scope, list every actor that can run at the same time as another, with w
 - **Client side**: user events, async replies, several tabs, several devices, service workers, polling.
 - **Distributed**: replicas, a new and an old leader, a node before and after a restart, a timeout handler racing the real reply.
 - **Faults as actors**: a crash, a restart, a network partition or a lease expiry can each "step in" at any point.
+- **The same event again**: a second click, cancel, command, retry or message that arrives while the first one is still being handled. The second run can start at any yield point of the first (Step 4). A handler that is safe to repeat after the first run has finished can still break when the second run starts inside the first one's window. The usual pattern is R6.
 
 ### Step 3: List the shared state and its protection
 
@@ -154,6 +155,8 @@ For each piece of state that two actors touch, record:
 | Where it lives | memory of one process; database; cache; file; client store; another service |
 | Readers and writers | the redeem handler (read, write); the expiry job (write) |
 | Protection that orders access | lock (which one, held where); transaction (which isolation level); conditional or atomic write; unique constraint; version or ETag check; idempotency key; single consumer per key; nothing |
+
+Find the readers and writers by searching the code for every access to the state, not only in the code you were given or on the path you suspect.
 
 A protection counts only if it covers **the whole window, for every actor**. A lock in one process does not protect a database row from another process. A transaction at the database's **default isolation level often allows lost updates and write skew**. Many common databases do not default to serializable. A check in application code is not a constraint.
 
@@ -172,7 +175,7 @@ For each operation that touches shared state:
    - a transaction at an isolation level that forbids this anomaly;
    - one consumer per key, when the routing is guaranteed.
 4. **List the unordered pairs**: two accesses to the same state, by two actors, at least one a write, with nothing above ordering them. Each pair is a race candidate.
-5. **Compare siblings.** The same state written by two code paths (create and update, the web handler and the batch job, two endpoints) where only one path is protected is a strong lead. Multi-endpoint races hide here.
+5. **Compare siblings, and check every path through each window.** The same state written by two code paths (create and update, the web handler and the batch job, two endpoints) where only one path is protected is a strong lead. Multi-endpoint races hide here. Do not stop at the path you suspect: for each window, list every path that writes the state or acts on the same trigger while the window is open, such as the sibling command, the cancel or stop handler, the timeout, and the same event a second time (Step 2). Check each one on its own. A common miss: one path re-checks "is this still wanted?" after its `await` and commits only then, while its sibling commits before the `await`, so a cancel during the wait cannot undo it.
 
 Most real races need **only two actors and a few steps**. Look for pairs first. Large, many-actor scenarios rarely add findings.
 
@@ -403,7 +406,8 @@ async function onInput(q) {
 - **Trusting the word "transaction" or "lock".** Check the isolation level, which actors share the lock, and whether it covers the whole window.
 - **Single-run proof of absence.** One clean run of a race test proves little. Widen the window and repeat, or report it as suspected.
 - **Descriptions instead of interleavings.** "Concurrent requests may conflict" is not a finding. Write the schedule.
-- **Stopping at threads.** Requests, retries, tabs, consumers, timers, replicas and faults are all actors.
+- **Stopping at threads.** Requests, retries, tabs, consumers, timers, replicas and faults are all actors. So is the same event, sent again while the first one is still running.
+- **Probing only the suspected path.** A test built for the race you already expect finds only that race. List every writer and every path through the window first (Steps 3 and 4.5), then probe each one.
 - **Testing on live systems.** Parallel bursts against shared or deployed systems can spend money, corrupt data or cause an outage. Reproduce locally.
 - **Fixing during review.** The output is a list. A `fix_hint` names a direction; patches happen elsewhere.
 - **Silent drops.** Removing a candidate without marking it *dismissed* or *suspected*.

@@ -35,10 +35,12 @@ Start your pass with `[skill-log] skill=github-dev-squad event=start step=audit 
 
 Load each review skill at the start of its own check, not before. Give it the task id `{task_id}`.
 
+**On a re-audit**, before check 1: for each finding fixed since your last pass, read the developer's "Same shape" line, then search the whole change for that shape yourself. A twin left unfixed is a new finding, with the original's type and severity.
+
 Find the change with `git diff {feature_branch}...{unit_branch}`.
 
 ### 1. Logic gaps
-Load the `logic-gap-review` skill now. It logs its own start and end. Run it on the new and changed code. Report each loophole with its trigger input and severity.
+Load the `logic-gap-review` skill now. It logs its own start and end. Run it on the new and changed code. For its neighbour comparison, read each changed file in full, and give it the lines of `{spec_dir}/requirements.md`, `design.md` and `tasks.md` that cover this task as the design and plan to compare with. Report each loophole with its trigger input and severity, and copy its "Error paths checked" and "Neighbours checked" sections into your report.
 
 ### 2. Performance
 Load the `performance-review` skill now. It logs its own start and end. Run it on the new and changed code, and on the hot paths that code joins. Judge severity against the scale and performance targets above. Report each flaw with its symptom, culprit (`file:line`, mechanism, trigger), severity, evidence grade and boundary relation. Confirm a critical flaw before you raise it, as that skill requires: a measurement, or code read end to end with a known input size.
@@ -89,6 +91,12 @@ Write `[skill-log] skill=github-dev-squad event=start step=report task={task_id}
 | # | Type | Severity | Where | Problem | Evidence (grade — how you know) | Boundary relation | Fix |
 |---|---|---|---|---|---|---|---|
 | 1 | logic-gap / performance / race / dry / reuse / requirement / test | critical / critical (contained) / high / medium / low | file:line | … (for performance: symptom and culprit; for a race: interleaving and broken invariant) | strong — ran X → saw Y | performance only: independent / boundary-caused / fix-crosses-boundary | … (cost, risk) |
+
+### Error paths checked
+(from logic-gap-review: one row per error and node, the fine rows included)
+
+### Neighbours checked
+(from logic-gap-review: one line per changed function — each sibling, contract, design or plan line and user compared, and the result)
 
 ### Tests
 - Added: file — what it covers (commit sha).
