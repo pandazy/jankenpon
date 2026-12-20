@@ -94,6 +94,7 @@ Pattern **R11 (stampede)**: cache stampedes, thundering-herd reconnects and retr
 | Location format | `file:line` or `doc#section` | `file:line` only | Designs have sections, not lines. |
 | Wording | No product, business, vendor, credential-format, company, institution or person names in `SKILL.md` or the scripts | Credit inside the skill | Safe to publish. Credit lives in this note, and only for public research. |
 | Description length | Under 1,024 characters | A fuller description | The skill packaging format limits it. |
+| Every path through a window (v1.2.0) | Writers found by searching for every access; "the same event again" as an actor; Step 4.5 widened from sibling comparison to every path through each window | Probing the path that raised the suspicion | A study of automated-review findings that dev reviews had missed found two races of this kind in one change. A probe covered the suspected command but not its sibling, which saved before its `await` while the suspected one re-checked after it. A second cancel during the same wait also posted its notice twice. Both were found by listing paths, not by a cleverer probe. |
 
 ---
 
