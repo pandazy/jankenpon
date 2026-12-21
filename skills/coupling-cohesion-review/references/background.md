@@ -17,7 +17,7 @@ The request asked for a skill that would:
 - give practical fixes for red items;
 - check green items for **over-engineering**, preferring KISS and Occam's Razor over extreme decoupling unless the principles don't conflict, and give cheaper, practical advice when they do;
 - be generic, business-agnostic and free of IP problems;
-- write its report by two companion skills: [**evidence-driven-reasoning**](https://github.com/pandazy/jankenpon/blob/main/skills/evidence-driven-reasoning/SKILL.md) and [**crystal-clear**](https://github.com/pandazy/jankenpon/blob/main/skills/crystal-clear/SKILL.md).
+- write its report by two companion skills: `/evidence-driven-reasoning` and `/crystal-clear`.
 
 ---
 
@@ -30,7 +30,7 @@ Grades: **Read** means the source was opened during the building session. **Give
 | **The classic coupling and cohesion types** from structured design: coupling ordered best to worst as none/message, data, stamp, control, external, common, content; cohesion ordered worst to best as coincidental, logical, temporal, procedural, communicational, sequential, functional. Usually traced to Stevens, Myers & Constantine (1974), Myers (1978) and Yourdon & Constantine (1979). | Given as a public tutorial page summarizing the types; not opened. Classic origins: not cited. | The **two type scales** and their order. Hard rule 4 requires every definition in the skill's own words, with nothing pasted from articles, books or courses, so the vocabulary is used and no text is copied. |
 | **evidence-driven-reasoning** (companion skill) | Read | The evidence grades (reproduced, strong, weak, guess), the rule that a red finding must rest on code that was read, and the "suspected, with the check that would settle it" handling in Limits. |
 | **crystal-clear** (companion skill) | Read | The report style: answer first, short sentences, one term per idea, each term defined on first use, and no headings that name the writing method. `check_report.py` enforces the last two. |
-| [**coding-principles**](https://github.com/pandazy/jankenpon/blob/main/skills/coding-principles/SKILL.md) (companion skill) | Read | KISS, Occam's Razor and fitting into existing code. These drive the over-engineering check and the "cheapest fix that reaches yellow" rule. |
+| `/coding-principles` (companion skill) | Read | KISS, Occam's Razor and fitting into existing code. These drive the over-engineering check and the "cheapest fix that reaches yellow" rule. |
 | **Change coupling from version history.** Files that change together with no import between them (logical coupling, as in Gall et al., 1998); change hotspots. | Not cited | The **change coupling** form and the `churn` and `cochange_without_import` signals. |
 | **Acyclic dependencies.** Dependency cycles between units or layers make them hard to change on their own (Martin's package principles). | Not cited | The **cycle** forms, scored by kind (run-time, type-only, between folders), and the `--layers` check for upward imports. |
 | **Code smells such as Speculative Generality and Middle Man** (Fowler, *Refactoring*) | Not cited | The **over-engineering signs**: single-use abstraction, pass-through layers, speculative generality, unused flexibility, mapping chains, confetti modules, and a message bus inside one process. |
@@ -95,7 +95,7 @@ The decisions below are visible in the skill text. Their reasons come from the s
   - No red items, with ten yellow ones in all. Examples: copied default values, a contract between processes written out in three places, two folders importing each other, and one file that nearly every feature edited.
   - It found two over-engineered items: an interface never used as a type, and a function called only by tests.
   - The findings became a refactoring plan whose ground rule came straight from the skill: behaviour unchanged, move or delete code only, one commit per item. It landed as 14 small commits.
-- **Ongoing:** the [**github-dev-squad**](https://github.com/pandazy/jankenpon/blob/main/skills/github-dev-squad/SKILL.md) workflow (and its specific version) runs this review after each group of tasks. The [**performance-review**](https://github.com/pandazy/jankenpon/blob/main/skills/performance-review/SKILL.md) skill then checks each suggestion for its performance cost, so a structural fix doesn't quietly slow a hot path. Performance-review also borrows this skill's coupling vocabulary.
+- **Ongoing:** the `/github-dev-squad` workflow (and its specific version) runs this review after each group of tasks. The `/performance-review` skill then checks each suggestion for its performance cost, so a structural fix doesn't quietly slow a hot path. Performance-review also borrows this skill's coupling vocabulary.
 
 Ideas for later, none of them decided:
 

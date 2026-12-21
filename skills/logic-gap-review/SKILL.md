@@ -1,7 +1,7 @@
 ---
 name: logic-gap-review
 description: "Find bugs in the cases code never wrote down. Pick a review candidate, map its logic nodes (decisions, hidden branches, coercion, data flow, trust boundaries, resources, error paths, state), work out what each node leaves out, check what a real input can reach, and classify the outcome: crash, injection, wrong result (such as 'undefined' or NaN), security bypass, data corruption, hang, concurrency fault, silent failure, data exposure or resource leak. Uses boundary values, gap checks, basis paths, MC/DC, data flow and neighbour comparison (siblings, the code's own contract, the design, its users). Read-only; outputs a graded list of loopholes with concrete trigger inputs for fix or triage work elsewhere. Any language. Optional stdlib Python scripts rank candidates, list nodes, and check the list. Use to hunt edge-case bugs, find missing branches, review logic for loopholes, or answer 'what inputs break this?'."
-version: 1.3.0
+version: 1.3.2
 tags: [code-review, bugs, edge-cases, boundary-testing, branch-coverage, cyclomatic-complexity, mcdc, data-flow, injection, security, robustness]
 ---
 
@@ -87,7 +87,7 @@ Status follows from the evidence:
 
 Before you report, re-check every critical and high loophole. If one rests on weak evidence, read the path or reproduce it. If you cannot, mark it *suspected* (rated medium at most) with the check that would settle it. If a later observation contradicts an item, change it or dismiss it. Never keep both versions.
 
-(This follows the public [evidence-driven-reasoning](https://github.com/pandazy/jankenpon/blob/main/skills/evidence-driven-reasoning/SKILL.md) skill. The rules above are enough on their own if that skill is not available.)
+(This follows the `/evidence-driven-reasoning` skill.)
 
 ---
 
@@ -194,7 +194,7 @@ For every critical and high loophole, and for any other loophole where it is che
 
 ### Step 7: Report the loophole list
 
-Default to the chat. Write a file only when asked. Use plain words, and lead with the answer.
+Default to the chat. Write a file only when asked. Use plain words, and lead with the answer. If a report file has charts (for example, loopholes by severity), choose and draw them by the `/chart-craft` skill.
 
 1. **Answer**: two or three sentences giving the number of loopholes, the worst one, and the code reviewed.
 2. **Loopholes**: one table, with critical items first, then high, medium and low.

@@ -1,7 +1,7 @@
 ---
 name: coupling-cohesion-review
 description: "Review any codebase for coupling and cohesion. Map the units (packages, folders, files, classes, functions), classify each notable coupling and cohesion by its classic type, score it green / yellow / red, give practical fixes for red items, and check green items for over-engineering — preferring KISS and Occam's Razor over chasing the theoretical best. Works for any language, framework, domain or team. Read-only: it reports, it does not refactor. Ships two optional standard-library Python scripts: one collects signals (import graph, cycles, folder direction, unused files, shared state, flag parameters, change history), one checks the finished report. Every finding cites code and its evidence grade, and the report opens with the answer in plain words. Use when asked to assess design quality, modularity, coupling, cohesion, architecture health, dependency tangles, refactoring targets, or 'is this over-engineered?'."
-version: 2.1.0
+version: 2.1.2
 tags: [architecture, design, coupling, cohesion, modularity, refactoring, code-review, dependencies, kiss, occams-razor, over-engineering]
 ---
 
@@ -107,7 +107,7 @@ Grade every finding with one of these:
 
 Before reporting, re-check every red item and every over-engineering flag. If one rests on weak evidence, open the code and confirm it. If you cannot confirm it, it is not red: list it as *suspected* under "Limits", with the check that would settle it. If a later observation contradicts an earlier finding, change the finding. Never keep both.
 
-(This follows the public [evidence-driven-reasoning](https://github.com/pandazy/jankenpon/blob/main/skills/evidence-driven-reasoning/SKILL.md) skill. The rules above are enough on their own if that skill is not available.)
+(This follows the `/evidence-driven-reasoning` skill.)
 
 ---
 
@@ -255,13 +255,13 @@ List files and exports that nothing imports, with their sizes. This is not a cou
 
 ## Report
 
-Default to the chat. Write a file (HTML or Markdown) only when asked. Write in plain words: answer first, short active sentences, one term per idea, and each technical term defined the first time it appears. No headings or phrases that name the writing method. (This follows the public [crystal-clear](https://github.com/pandazy/jankenpon/blob/main/skills/crystal-clear/SKILL.md) skill. These rules are enough on their own.)
+Default to the chat. Write a file (HTML or Markdown) only when asked. Write in plain words: answer first, short active sentences, one term per idea, and each technical term defined the first time it appears. No headings or phrases that name the writing method. (This follows the `/crystal-clear` skill.)
 
 Structure:
 
 1. **Answer** — two or three sentences: overall health, the worst problem, the one change that helps most.
 2. **Terms used** — one line each for coupling, cohesion, the score colors and the evidence grades.
-3. **Scorecard** — counts by color for coupling and cohesion. If the report is a file, add one chart per quantitative point, for example a stacked bar of colors or a bar of the files that change most. Give each chart a one-line takeaway.
+3. **Scorecard** — counts by color for coupling and cohesion. If the report is a file, add one chart per quantitative point, for example a stacked bar of colors or a bar of the files that change most. Give each chart a one-line takeaway, and choose and draw it by the `/chart-craft` skill.
 4. **🔴 Red** — worst first, each with its fix, cost and risk.
 5. **🟡 Yellow** — short, with a "when you next touch it" hint.
 6. **🟢 Green** — good boundaries worth keeping; a sub-list of **🟢⚠** items with the simpler shape.

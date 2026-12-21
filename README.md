@@ -3,6 +3,7 @@
 This repo holds skills for AI agents. Each skill is a folder in `skills/`:
 
 - **character-design**: Design and polish 2D characters for games and animation, and check each pose with rendered silhouette, value and size passes.
+- **chart-craft**: Choose and draw each chart so it is honest, easy to read and accessible, and check it with a script.
 - **clean-finish**: Give every wait an end, and stop the shells, agents and servers you started before you hand off.
 - **coding-principles**: Write code in the simplest way that works, and follow the style the project already uses.
 - **coupling-cohesion-review**: Rate how much the parts of the code depend on each other and how well each part keeps to one job, then suggest fixes.

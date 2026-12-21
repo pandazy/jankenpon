@@ -1,7 +1,7 @@
 ---
 name: race-condition-review
 description: "Find race conditions in source code, pseudo code or a design (frontend, backend, distributed systems, databases, event loops, threads, message queues). Map who runs at the same time (actors), what they share (state), and where another actor can step in (race windows). Build the happens-before order the system actually enforces, find access pairs it leaves unordered, and keep only those that break a stated invariant. Classify each by race pattern (check-then-act, lost update, order violation, stale async result, partial state, duplicate message, fault timing, isolation anomaly, lifecycle, locks, stampede) and impact (security or limit bypass, data loss, wrong result, crash, deadlock, wasted resources, leak, cross-user exposure, divergence); rate severity from impact and who can trigger it; give a concrete interleaving for every item. Read-only; local reproduction only. Any language. Optional stdlib Python scripts list candidates and check the report."
-version: 1.2.0
+version: 1.2.1
 tags: [concurrency, race-condition, toctou, atomicity, distributed-systems, event-driven, idempotency, isolation, deadlock, security, code-review, design-review]
 ---
 
@@ -109,7 +109,7 @@ Grade every item:
 
 A design review can reach *strong* at best: nothing has run. Before you report, re-check every critical and high race. If one rests on weak evidence, read the paths or reproduce it. If you cannot, mark it *suspected* (rated medium at most) with the check that would settle it. If a later observation contradicts an item, change it or dismiss it. Never keep both versions.
 
-(This follows the public [evidence-driven-reasoning](https://github.com/pandazy/jankenpon/blob/main/skills/evidence-driven-reasoning/SKILL.md) skill. The rules above are enough on their own if that skill is not available.)
+(This follows the `/evidence-driven-reasoning` skill.)
 
 ---
 
@@ -414,5 +414,5 @@ async function onInput(q) {
 
 ## Related skills
 
-- [logic-gap-review](https://github.com/pandazy/jankenpon/blob/main/skills/logic-gap-review/SKILL.md) finds missing cases in single-actor logic. Its category C7 (concurrency fault) is where this skill goes deeper.
-- [performance-review](https://github.com/pandazy/jankenpon/blob/main/skills/performance-review/SKILL.md) covers contention and redundant work in depth. This skill reports only the wasted work that timing causes (I6, R11).
+- `/logic-gap-review` finds missing cases in single-actor logic. Its category C7 (concurrency fault) is where this skill goes deeper.
+- `/performance-review` covers contention and redundant work in depth. This skill reports only the wasted work that timing causes (I6, R11).
