@@ -1,7 +1,7 @@
 ---
 name: github-dev-squad
 description: "Run a development task in a GitHub repository as a squad: a sergeant (the main agent) drives a spec flow (requirements → design → tasks), dispatches developer–auditor units to build and test each task (in parallel on separate git worktrees when tasks don't conflict), runs a coupling/cohesion review after each task group, then opens a pull request with evidence, watches CI, and routes review comments back to the units. A human commander approves every phase and every outward-facing action. The developer follows coding-principles; the auditor uses logic-gap-review, performance-review and, last, race-condition-review, owns tests, coverage and e2e evidence, and audits again after every fix; races go to the commander in the refactor report. Critical issues that reach beyond the change go to the commander at once. Uses git and gh; any language. Use for a feature, fix or refactor that deserves a spec, review and pull request, or when asked for 'the squad', 'dev squad' or 'spec-driven development'."
-version: 1.6.0
+version: 1.6.1
 tags: [development, workflow, spec, github, pull-request, multi-agent, code-review, testing, performance, concurrency, ci, orchestration]
 ---
 
@@ -30,10 +30,11 @@ All of them live in this skill's own repository. Use no other skill.
 | `race-condition-review` | Auditor | Race conditions in each task's code and across each task group, run as the last check. Non-critical races go to the commander in the refactor report |
 | `evidence-driven-reasoning` | Sergeant, Auditor | Research to fill knowledge gaps; every claim graded |
 | `crystal-clear` | Sergeant | Every report and the pull request description |
+| `chart-craft` | Sergeant | Choosing, drawing and checking every chart in a report |
 | `coupling-cohesion-review` | Structure reviewer (a subagent the sergeant dispatches) | Structure review after each major task group |
 | `clean-finish` | Developer, Auditor, Structure reviewer | Every wait has an end; stop the shells, agents and servers they started before they return |
 
-Load a skill when its step begins. If one is not installed, say so to the commander and apply its intent from the summary above.
+These skills are prerequisites. Load a skill when its step begins. If one is missing, stop and ask the commander to install it.
 
 **Scripts.** `scripts/time-report.py` reads one feature's transcripts and prints its time report and its token and estimated-cost figures. Time comes from the time-log lines (see "Time log"); tokens come from the token usage that the transcripts record. It reads Claude Code and Kiro transcripts, and finds the format by itself. A Kiro report shows credits in place of tokens and estimated cost; the credits come from Kiro's running credit totals, one per model call. It needs Python 3 and the standard library only. `SKILL_DIR` below means the folder that holds this `SKILL.md`. You run it at G5 (Phase 6).
 

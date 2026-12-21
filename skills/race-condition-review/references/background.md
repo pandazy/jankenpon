@@ -8,12 +8,12 @@ Built on 2026-11-23 in one working session, then tried on a synthetic sample and
 
 ## 1. How it started
 
-The session began with a research question: "Are there doctoral theses or research papers on how to address race condition bugs in a communication system, frontend or backend?" The answer was a short literature survey, done with the [evidence-driven-reasoning](https://github.com/pandazy/jankenpon/blob/main/skills/evidence-driven-reasoning/SKILL.md) skill. It found three bodies of work (frontend event races, backend and distributed races, and races as security loopholes in web apps) and turned them into a seven-step strategy.
+The session began with a research question: "Are there doctoral theses or research papers on how to address race condition bugs in a communication system, frontend or backend?" The answer was a short literature survey, done with the `/evidence-driven-reasoning` skill. It found three bodies of work (frontend event races, backend and distributed races, and races as security loopholes in web apps) and turned them into a seven-step strategy.
 
 The requester then asked for a skill that:
 
 - reviews **source code, pseudo code or a design** and finds race conditions that cause bugs, wasted resources (memory, CPU and the like), security holes or other severe problems, and **ranks them by severity**;
-- follows the shape of the companion [logic-gap-review](https://github.com/pandazy/jankenpon/blob/main/skills/logic-gap-review/SKILL.md) skill;
+- follows the shape of the companion `/logic-gap-review` skill;
 - is generic and safe to publish as open source: no business, personal, credential or company-internal information, except credit to public research;
 - uses the research from the survey as much as possible;
 - keeps this background note.

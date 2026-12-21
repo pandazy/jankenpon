@@ -104,7 +104,7 @@ One report per phase. Each report is **one self-contained `.html` file**: inline
 
 ### Content
 
-Write the text with [`crystal-clear`](https://github.com/pandazy/jankenpon/blob/main/skills/crystal-clear/SKILL.md). Each report has these parts, in order:
+Write the text with `/crystal-clear`. Each report has these parts, in order:
 
 1. **Header** — feature, phase, date, status (`awaiting review`).
 2. **The answer** — 2–4 sentences: what this phase decided or found.
@@ -122,7 +122,7 @@ Write the text with [`crystal-clear`](https://github.com/pandazy/jankenpon/blob/
 - Readable width (about 960px), system font stack, light background, good contrast.
 - Color only to carry meaning: green = ok/measured/reproduced/strong/low, amber = weak/yellow/medium, red = gap/guess/red/high/critical. Always pair color with a text label.
 - Diagrams: simple boxes and arrows in SVG. Keep labels short. If a diagram needs more than about 12 boxes, split it.
-- Charts: follow [`evidence-driven-reasoning`](https://github.com/pandazy/jankenpon/blob/main/skills/evidence-driven-reasoning/SKILL.md), C5 "Visualize", for both how to choose each chart (by the shape of its data) and how to draw it (a title that says what it shows, readable labels and units on every axis, a colorblind-safe palette that also works in grayscale).
+- Charts: choose and draw each chart by `/chart-craft`, and check each chart in an HTML report with its `scripts/check_chart.py`.
 
 ### Delivery
 

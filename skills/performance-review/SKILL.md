@@ -1,7 +1,7 @@
 ---
 name: performance-review
 description: "Evaluate the performance of specified code, then find and rank its performance flaws. For each flaw, state the symptom (what a user, operator or monitor observes, such as slow responses, high CPU, growing memory or timeouts) and the culprit (the exact code, the mechanism and the input or load that triggers it). Classify flaws by type (algorithmic complexity, redundant work, I/O round trips, blocking and contention, memory, data structures, payload size, startup, caching, abstraction overhead), rank them by severity (from impact × frequency × growth) and then by share of the total cost, and grade the evidence. Every fix is checked against coupling and cohesion, so a speed-up does not quietly break module boundaries, and a refactor for modularity does not quietly cost speed. Any language, framework or domain. Read-only: it reports, it does not optimize. Use when asked why code is slow, to review performance, find bottlenecks, hot paths, N+1 queries, memory growth, scalability limits, or 'will this scale?'."
-version: 1.1.0
+version: 1.1.1
 tags: [performance, profiling, bottlenecks, complexity, scalability, latency, memory, code-review, coupling, cohesion, refactoring, trade-offs]
 ---
 
@@ -112,7 +112,7 @@ Fixes that keep boundaries, in order of preference:
 4. **Move the work to the data.** Move a filter, join or aggregate into the unit (or the database) that already holds the data, instead of moving the data to the work.
 5. **Remove a layer that does no work.** A pass-through layer or mapping chain that adds cost and no value is also over-engineering. Removing it helps both goals.
 
-Fixes that cost modularity: inlining another unit's logic, sharing a mutable structure between units, bypassing an owner to read its storage directly, or merging units. Recommend one only when the finding is critical or high, **measured**, and no fix above is enough. Then state the coupling or cohesion type it creates (for example "this adds common coupling: two units would write the same state", using the terms of the public [coupling-cohesion-review](https://github.com/pandazy/jankenpon/blob/main/skills/coupling-cohesion-review/SKILL.md) skill when it is available) and what it would cost to maintain.
+Fixes that cost modularity: inlining another unit's logic, sharing a mutable structure between units, bypassing an owner to read its storage directly, or merging units. Recommend one only when the finding is critical or high, **measured**, and no fix above is enough. Then state the coupling or cohesion type it creates (for example "this adds common coupling: two units would write the same state", using the terms of the `/coupling-cohesion-review` skill) and what it would cost to maintain.
 
 The reverse also holds. When the reviewed code is a refactor done for modularity, check whether it added a flaw on a hot path: new round trips across a new boundary, new copies between layers, or indirection in a tight loop. Rate such costs with the Severity table like any other flaw. Off the hot path they are low at most, so say so and keep the refactor.
 

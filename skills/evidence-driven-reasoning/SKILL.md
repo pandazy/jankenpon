@@ -1,7 +1,7 @@
 ---
 name: evidence-driven-reasoning
-description: "End-to-end discipline for reaching, hardening, quantifying, and reporting any conclusion. Core (always): every conclusion cites its evidence and the explicit link, unsupported claims are labeled guesses, and each conclusion is reconciled against prior ones. Harden (before anything the user acts on): loop on every load-bearing weak point — inference, proxy, guess, another tool's unchecked claim — driving it toward a direct observation until nothing load-bearing rests on a guess or the gap is explicitly declared irreducible. Research mode (investigations): gather sources, update beliefs with explicit Bayesian inference (prior → likelihood → posterior), visualize with the chart that matches the data shape, and report in plain language an average reader understands. Use whenever asserting a diagnosis, status, recommendation, or test/review verdict, and whenever asked to investigate, research, compare, estimate, or explain what the data says."
-version: 2.0.0
+description: "End-to-end discipline for reaching, hardening, quantifying, and reporting any conclusion. Core (always): every conclusion cites its evidence and the explicit link, unsupported claims are labeled guesses, and each conclusion is reconciled against prior ones. Harden (before anything the user acts on): loop on every load-bearing weak point — inference, proxy, guess, another tool's unchecked claim — driving it toward a direct observation until nothing load-bearing rests on a guess or the gap is explicitly declared irreducible. Research mode (investigations): gather sources, update beliefs with explicit Bayesian inference (prior → likelihood → posterior), chart each quantitative finding (choosing and drawing the chart by the chart-craft skill), and report in plain language an average reader understands. Use whenever asserting a diagnosis, status, recommendation, or test/review verdict, and whenever asked to investigate, research, compare, estimate, or explain what the data says."
+version: 2.1.1
 tags: [reasoning, evidence, methodology, rigor, verification, root-cause, iteration, hardening, research, bayesian, visualization, communication]
 ---
 
@@ -151,21 +151,9 @@ Rules of the road:
 
 Keep the arithmetic simple and show your inputs: a transparent rough estimate beats an opaque exact one.
 
-### C5. Visualize — match the chart to the data shape
+### C5. Visualize — chart every quantitative finding
 
-Every quantitative finding gets the chart that reveals it fastest.
-
-| Data shape | Chart | Use when |
-|---|---|---|
-| Proportion / share of a whole | **Pie** (or donut) | parts sum to 100% and the count is small |
-| Trend over time / ordered axis | **Line** | change, trajectory, before/after |
-| Comparison across categories | **Bar** (grouped/stacked) | ranking or comparing discrete items |
-| Timeline of events / phases | **Gantt** | when things start, end, overlap, or block each other |
-| Distribution / spread | **Dot** plot (strip/beeswarm) | where values cluster and scatter |
-| Multi-dimensional relationships | **3-D** (scatter/surface) | ≥3 interacting dimensions where 2-D loses the story |
-| Uncertainty around an estimate | error bars / band on any of the above | plotting a C4 posterior — show the range, never a bare point |
-
-Use 3-D for genuinely multi-dimensional data, never for decoration — if 2-D or small multiples show it more clearly, use that. Render legibly regardless of tool: readable labels and units on every axis, a title stating what the chart shows, a colorblind-safe palette that also works in grayscale, enough contrast for light and dark backgrounds.
+Every quantitative finding gets the chart that reveals it fastest, with a one-line takeaway (C6). Choosing and drawing the chart is its own discipline: follow the `/chart-craft` skill, which picks the form from the data types and the reader's task and then draws it honestly and accessibly. A C4 posterior always shows its interval, never a bare point.
 
 ### C6. Report — reader-friendly, plain language
 
@@ -192,7 +180,7 @@ Word the answer so **any average reader** gets it without a glossary:
 7. **Repeat 5–6** until solid or an irreducible gap is declared (B5).
 8. **Report** — claim + evidence chain, guesses and gaps visibly separate.
 
-**Investigations add (Layer C):** gather sources with reliability notes before step 1; after step 7, run the explicit prior → likelihood → posterior update, chart each quantitative finding by data shape, and report in plain language with per-chart takeaways. C4 and the hardening loop are a cycle: a posterior hinging on a shaky input sends you back to step 5 before you report the number.
+**Investigations add (Layer C):** gather sources with reliability notes before step 1; after step 7, run the explicit prior → likelihood → posterior update, chart each quantitative finding (C5), and report in plain language with per-chart takeaways. C4 and the hardening loop are a cycle: a posterior hinging on a shaky input sends you back to step 5 before you report the number.
 
 ---
 
@@ -221,6 +209,5 @@ Word the answer so **any average reader** gets it without a glossary:
 - **Eyeballed probability.** "Probably about 80%" with no prior, no likelihood, no basis.
 - **Quantifying an unhardened belief.** Attaching a posterior to a chain that still rests on an unverified inference.
 - **False precision.** "Posterior = 0.834" from rough-guess inputs — the digits imply rigor the evidence doesn't support.
-- **Chart–data mismatch.** A pie for a time trend, a line for unordered categories, 3-D for flair where a bar would be clearer.
 - **Chart with no takeaway,** leaving the reader to reverse-engineer the point from the axes.
 - **Jargon headline.** Leading with "posterior ≈ 0.8, KL-divergence…" instead of the plain-English answer.
