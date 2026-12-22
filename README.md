@@ -14,3 +14,13 @@ This repo holds skills for AI agents. Each skill is a folder in `skills/`:
 - **logic-gap-review**: Find bugs in the cases the code does not handle, and give an input that triggers each bug.
 - **performance-review**: Find what makes the code slow or use too much memory, rank each problem, and show the code that causes it.
 - **race-condition-review**: Find bugs that depend on timing, rank each one, and show the order of events that triggers it.
+
+## Download
+
+Each [release](https://github.com/pandazy/jankenpon/releases) has a `jankenpon-skills-<version>.zip` with every skill folder at its top level, for agents that cannot fetch from GitHub. Unzip it into your agent's skills folder, for example:
+
+```sh
+unzip jankenpon-skills-v1.0.0.zip -d ~/.claude/skills
+```
+
+To publish a release, push a version tag: `git tag v1.0.0 && git push origin v1.0.0`.
