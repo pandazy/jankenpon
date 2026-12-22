@@ -73,6 +73,8 @@ Save into the evidence folder:
 - For a multi-step flow, a short video from the e2e tool (`.webm` / `.mp4`), or an animated `.gif` when it is short.
 - An `evidence.md` listing each file: what it shows, the flow to reach it, and what the reviewer should look for.
 
+Keep raw run output out of the evidence folder: the e2e tool's output and results folders, traces, full JSON reports and rendered HTML coverage pages. They run to hundreds of MB. Put them in a scratch folder outside the repo and save only their summary lines here.
+
 Evidence may end up public. Do not capture secrets, tokens, account details, personal data, internal host names or private URLs. Use test accounts and sample data.
 
 ### 7. Race conditions
@@ -121,7 +123,7 @@ The sergeant sends you here in Phase 5, with the code a task group changed, the 
 Start your pass with `[skill-log] skill=github-dev-squad event=start step=structure-audit task={group}`. In the final pass over the whole change, `{group}` is `final`. After the return block below, write its end line. Load each review skill at the start of its own step, not before, and give each one the task id `{group}`; each one logs its own start and end.
 
 1. Load the `performance-review` skill. Run it on the same code as the structure review.
-2. For each suggestion, work out what its fix would do to performance on the hot paths it touches. Look for new round trips across a new boundary, new copies between layers, and new indirection in a tight loop. Rate the effect with that skill's severity scale.
+2. For each suggestion, work out what its fix would do to performance on the hot paths it touches. Look for new round trips across a new boundary, new copies between layers, and new indirection in a tight loop. Rate the effect with that skill's severity scale. Also state what the fix does to behaviour. Write "none" only when you checked that outputs, timing and every caller's path stay the same. A fix that changes which branch runs, which roll a random number feeds, or what a caller sees is a behaviour change, even when it looks like a cleanup. Name it, so the commander weighs it at G4 and not after the audit.
 3. Give each suggestion a verdict:
    - **keep** — the fix causes no performance flaw, or a low or medium one (name it);
    - **keep, with a change** — the fix causes a high flaw that a small change to the fix avoids (give the change);
@@ -138,9 +140,9 @@ Return:
 **Verdict:** done | critical alert
 
 ### Suggestions
-| # | Suggestion | Performance effect (severity, hot path) | Evidence | Verdict | Reason |
-|---|---|---|---|---|---|
-| 1 | … | … | ran X → saw Y | keep / keep, with a change / keep, flagged / reject | … |
+| # | Suggestion | Performance effect (severity, hot path) | Behaviour effect | Evidence | Verdict | Reason |
+|---|---|---|---|---|---|---|
+| 1 | … | … | none / … | ran X → saw Y | keep / keep, with a change / keep, flagged / reject | … |
 
 ### Performance flaws in this code
 | # | Severity | Symptom | Culprit (file:line, mechanism, trigger) | Evidence grade | Boundary relation | Fix (cost, risk) |

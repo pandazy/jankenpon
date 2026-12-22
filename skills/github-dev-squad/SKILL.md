@@ -123,8 +123,10 @@ Phases 1–5 each write a spec file and one HTML report; Phase 6 adds `report-fi
 
 1. Write `tasks.md`: a checklist of small tasks, grouped into **task groups** (a group is a milestone the commander would recognize). For each task, record:
    - the requirement IDs it satisfies;
-   - the files it will touch (best estimate);
+   - the files it will touch (best estimate), including the existing tests that pin the behaviour it changes (search the tests for the names, values and shapes it changes). A change to shared data can break hundreds of tests in files no task owns;
    - the tasks it depends on.
+
+   When a task removes or replaces a feature that shared-rule tests use, plan a step before the data change that moves those tests onto a fixture, so they keep covering the rule.
 2. Build the **parallel plan**: put tasks into waves. A wave holds tasks with no dependency on each other and no shared files. Cap each wave at 3 tasks.
 3. Render `report-tasks.html` with the task list, the waves, and a dependency diagram.
 4. **G3** — send the report and summary. Wait.

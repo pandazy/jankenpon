@@ -48,6 +48,7 @@ Then:
 1. Write the code. Its step starts with `[skill-log] skill=github-dev-squad event=start step=build task={task_id} round={round}`.
 2. Write unit tests for the behavior you added, in the project's test style. This step starts with `[skill-log] skill=github-dev-squad event=start step=test task={task_id} round={round}`.
 3. Run the build, lint and tests. Fix failures at the root cause.
+   - **A pinned result fails** (a snapshot, a hash, or a recorded seeded run). Do not re-pin it until you know why it moved. Find the first point where the old and new runs differ (the first tick, frame or line) and show that your change causes that difference. Put the proof in the handoff note. If your change does not explain the first difference, it is a bug, not a re-pin.
 4. Commit with the project's convention.
 
 ## Handoff note (return this)
