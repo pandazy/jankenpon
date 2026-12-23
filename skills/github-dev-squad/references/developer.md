@@ -43,6 +43,8 @@ Load and follow the `coding-principles` skill. How you apply it depends on the s
 
 Load and follow the `clean-finish` skill too. Run its checklist before you return the handoff note.
 
+To wait for a test run you started in the background, rely on its completion notice, or use the runtime's monitor tool if it has one. Do not write a shell loop that polls its output file (`until grep …; do sleep …; done`, `sh -c`, `timeout … sh`): the runtime asks the commander to approve each such command.
+
 Then:
 
 1. Write the code. Its step starts with `[skill-log] skill=github-dev-squad event=start step=build task={task_id} round={round}`.

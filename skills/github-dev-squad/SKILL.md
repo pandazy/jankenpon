@@ -56,6 +56,7 @@ These skills are prerequisites. Load a skill when its step begins. If one is mis
 8. **Critical issues that ripple go to the commander at once.** A critical coupling, cohesion, performance or race issue whose issue or fix reaches beyond the change does not wait for the next gate. One that stays inside the change is simply fixed. Follow "Critical alerts" below, in any phase.
 9. **No secrets, no private data.** Do not put credentials, tokens, personal data, internal host names or private URLs in specs, reports, commits, evidence or the pull request. On a public repository, everything pushed is public.
 10. **Every fix is audited again, in full.** Whenever a developer changes code to fix anything (an audit finding, a contained critical issue, an approved alert fix, a refactor, a CI fix or a review change), send the auditor back to run its whole audit on the updated code, `race-condition-review` included, not only the items it raised. A fix can open a new gap, slow a hot path or create a new race. A fix also often misses its twin, the same bug one branch over: the developer searches the whole change for the same shape and fixes it too, and the auditor checks that search. A twin in another unit's files goes to that unit.
+11. **No reviewers before the spec is stable.** Do not dispatch an auditor, a structure reviewer or a developer–auditor unit before the commander approves G3. Requirements and design, spikes included, are stable only when the commander approves their gate (G1, G2); until then, you do that work yourself. If a requirement or design changes after G3, take it back through its gate before any unit builds on it.
 
 ## Time log
 
@@ -204,7 +205,7 @@ A contained critical issue is fixed at once: no alert, no log entry, no gate. In
 
 Only a critical issue that ripples goes through the steps below.
 
-Auditors raise performance and race alerts: every task-mode auditor (any developer–auditor unit, in any phase) and the structure-review auditor. You raise the coupling and cohesion alerts in Phase 5, after the performance check, so that each alert can state its fix's performance effect.
+Auditors raise performance and race alerts: every task-mode auditor (any developer–auditor unit, from Phase 4 on) and the structure-review auditor. You raise the coupling and cohesion alerts in Phase 5, after the performance check, so that each alert can state its fix's performance effect.
 
 1. **Pause.** Every running unit finishes its current developer or auditor pass, then waits. No new pass and no new unit starts.
 2. **Alert the commander now**, without waiting for the next gate. For each item, give: where it is (`file:line`), the symptom or the harm, the culprit, the evidence grade, the proposed fix with its cost and risk, and its effect on the other side (performance for a coupling, cohesion or race fix, coupling and cohesion for a performance fix). If the performance check rejected the item's fix, say so with the reason, and offer an alternative fix or acceptance instead. End with the request: approve the fix, or decline it. The commander's decision ends the pause: waiting units resume.
