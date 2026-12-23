@@ -28,6 +28,7 @@ The motivation: the problem, the request, or the design this change delivers.
 - E2E (<tool>): <specs> passed.
 - Coverage of new code: X% lines, Y% branches.
 - Manual checks: <keyboard, screen reader, ...>.
+- ASVS check (only if one ran): ASVS <version>, level N, <all chapters | chapters V…>: N pass, N fail (fixed), N not applicable, N not verified.
 
 ## Screenshots
 How they were captured: environment, sample data, flags, viewport. Anything odd in them and why.
@@ -53,7 +54,7 @@ How they were captured: environment, sample data, flags, viewport. Anything odd 
 - **What** — very short. No implementation detail.
 - **Why** — the purpose, not the steps.
 - **How** — one bullet per principle or behavior, with a bold lead sentence. Explain what the change makes the system do, and why that is right. Leave out code-level detail (class names, function names, line changes) unless the reviewer needs a name to find something.
-- **Testing Done** — real numbers from the auditors' reports, not estimates.
+- **Testing Done** — real numbers from the auditors' reports, not estimates. For an ASVS check, give the counts only: no requirement list, no gaps, no locations. The full report is confidential, and on a public repository the pull request is public.
 - **Screenshots / video** — only when the change has a visual effect. Drop the theme columns the product doesn't have. Drop the "Before" row for a view that is new.
 
 ## Sharing evidence

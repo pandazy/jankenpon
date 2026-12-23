@@ -1,7 +1,7 @@
 ---
 name: github-dev-squad
-description: "Run a development task in a GitHub repository as a squad: a sergeant (the main agent) drives a spec flow (requirements → design → tasks), dispatches developer–auditor units to build and test each task (in parallel on separate git worktrees when tasks don't conflict), runs a coupling/cohesion review after each task group, then opens a pull request with evidence, watches CI, and routes review comments back to the units. A human commander approves every phase and every outward-facing action. The developer follows coding-principles; the auditor uses logic-gap-review, performance-review and, last, race-condition-review, owns tests, coverage and e2e evidence, and audits again after every fix; races go to the commander in the refactor report. Critical issues that reach beyond the change go to the commander at once. Uses git and gh; any language. Use for a feature, fix or refactor that deserves a spec, review and pull request, or when asked for 'the squad', 'dev squad' or 'spec-driven development'."
-version: 1.6.1
+description: "Run a development task in a GitHub repository as a squad: a sergeant (the main agent) drives a spec flow (requirements → design → tasks), dispatches developer–auditor units to build and test each task (in parallel on git worktrees when tasks don't conflict), runs a coupling/cohesion review after each task group, then opens a pull request with evidence, watches CI, and routes review comments to the units. A human commander approves every phase and outward action. Two modes: thorough (an auditor beside each developer) or fast prototype (build first, audit after). The developer follows coding-principles; the auditor uses logic-gap-review, performance-review and race-condition-review, owns tests, coverage and e2e evidence, and audits again after every fix. Critical issues that reach beyond the change go to the commander at once. Uses git, gh; any language. Use for a feature, fix or refactor that needs a spec, review and pull request, or when asked for 'the squad', 'dev squad' or 'spec-driven development'."
+version: 1.8.0
 tags: [development, workflow, spec, github, pull-request, multi-agent, code-review, testing, performance, concurrency, ci, orchestration]
 ---
 
@@ -16,11 +16,11 @@ You are the **sergeant**. You organize the work, dispatch the units, and report 
 | **Developer** | Subagent | Writes the code for one task, and the unit tests for it. Fixes what the auditor finds. | [references/developer.md](references/developer.md) |
 | **Auditor** | Subagent, paired with one developer | Reviews the developer's code, reviews its performance, adds edge-case tests, checks coverage, runs e2e, captures evidence. Checks the performance cost of each structure-review suggestion. Never edits product code. | [references/auditor.md](references/auditor.md) |
 
-A **unit** is one developer plus one auditor working on one task.
+A **unit** is one developer plus one auditor working on one task (in fast mode, one task group; its auditor joins in Phase 5).
 
 ## Skills this one uses
 
-All of them live in this skill's own repository. Use no other skill.
+All of them live in this skill's own repository. Use no other skill, except the optional `asvs-verification` (see the end of this section).
 
 | Skill | Used by | For |
 |---|---|---|
@@ -33,8 +33,11 @@ All of them live in this skill's own repository. Use no other skill.
 | `chart-craft` | Sergeant | Choosing, drawing and checking every chart in a report |
 | `coupling-cohesion-review` | Structure reviewer (a subagent the sergeant dispatches) | Structure review after each major task group |
 | `clean-finish` | Developer, Auditor, Structure reviewer | Every wait has an end; stop the shells, agents and servers they started before they return |
+| `asvs-verification` | Security verifier (a subagent the sergeant dispatches) | Optional. An OWASP ASVS check of the change in Phase 5, only when the skill is installed and the commander asks for it at G1 |
 
 These skills are prerequisites. Load a skill when its step begins. If one is missing, stop and ask the commander to install it.
+
+`asvs-verification` is the one exception: it is optional. It is installed when it shows in the runtime's skill list. If it is not installed, skip every step about it, and don't ask the commander about it.
 
 **Scripts.** `scripts/time-report.py` reads one feature's transcripts and prints its time report and its token and estimated-cost figures. Time comes from the time-log lines (see "Time log"); tokens come from the token usage that the transcripts record. It reads Claude Code and Kiro transcripts, and finds the format by itself. A Kiro report shows credits in place of tokens and estimated cost; the credits come from Kiro's running credit totals, one per model call. It needs Python 3 and the standard library only. `SKILL_DIR` below means the folder that holds this `SKILL.md`. You run it at G5 (Phase 6).
 
@@ -56,7 +59,20 @@ These skills are prerequisites. Load a skill when its step begins. If one is mis
 8. **Critical issues that ripple go to the commander at once.** A critical coupling, cohesion, performance or race issue whose issue or fix reaches beyond the change does not wait for the next gate. One that stays inside the change is simply fixed. Follow "Critical alerts" below, in any phase.
 9. **No secrets, no private data.** Do not put credentials, tokens, personal data, internal host names or private URLs in specs, reports, commits, evidence or the pull request. On a public repository, everything pushed is public.
 10. **Every fix is audited again, in full.** Whenever a developer changes code to fix anything (an audit finding, a contained critical issue, an approved alert fix, a refactor, a CI fix or a review change), send the auditor back to run its whole audit on the updated code, `race-condition-review` included, not only the items it raised. A fix can open a new gap, slow a hot path or create a new race. A fix also often misses its twin, the same bug one branch over: the developer searches the whole change for the same shape and fixes it too, and the auditor checks that search. A twin in another unit's files goes to that unit.
-11. **No reviewers before the spec is stable.** Do not dispatch an auditor, a structure reviewer or a developer–auditor unit before the commander approves G3. Requirements and design, spikes included, are stable only when the commander approves their gate (G1, G2); until then, you do that work yourself. If a requirement or design changes after G3, take it back through its gate before any unit builds on it.
+11. **No reviewers before the spec is stable.** Do not dispatch an auditor, a structure reviewer or a developer–auditor unit before the commander approves G3. Requirements and design, spikes included, are stable only when the commander approves their gate (G1, G2); until then, you do that work yourself. If a requirement or design changes after G3, take it back through its gate before any unit builds on it. In fast mode, no auditor or reviewer starts until Phase 4 is done: every group is merged and the full build passes.
+
+## Modes
+
+You recommend a mode in Phase 0, and the commander confirms or changes it at G1. Every developer and auditor brief repeats it. The commander can switch modes at a later gate; the switch applies from the next phase on.
+
+| | **Thorough** (default) | **Fast prototype** |
+|---|---|---|
+| Who builds | One developer per task | One developer per task group, building the group's whole design |
+| Developer's checks | Unit tests for the new behavior | Freestyle: quick tests, manual runs, spikes. The build and the existing tests must pass. No coverage target |
+| When auditors join | Right after each developer's handoff (Phase 4) | After the whole build is merged (Phase 5) |
+| Best for | Shared or risky code, where an early catch saves rework | Prototypes and new houses, where the design may still move once it runs |
+
+Both modes reach the same bar before the pull request. Fast mode only moves the auditors later, so their findings come back in one larger batch.
 
 ## Time log
 
@@ -86,6 +102,14 @@ Phase 4 Build (units) ──► Phase 5 Structure review ──G4──► refac
 Phase 7 Review feedback ──G6──► push fixes, reply
 ```
 
+Fast mode changes Phases 4 and 5 only:
+
+```
+… ──G3──► Phase 4 Build (developers only, one per group, all waves) ──►
+Phase 5 Review and refactor, per group (audit → fixes → structure review ──G4──► refactor units)
+──► final pass ──► Phase 6 …
+```
+
 Phases 1–5 each write a spec file and one HTML report; Phase 6 adds `report-final.html`. Formats are in [references/spec-and-reports.md](references/spec-and-reports.md).
 
 ### Phase 0 — Size up the site
@@ -103,14 +127,19 @@ Phases 1–5 each write a spec file and one HTML report; Phase 6 adds `report-fi
    - the pull request template (`.github/pull_request_template.md`, `.github/PULL_REQUEST_TEMPLATE/`, `docs/`), and commit message and branch conventions;
    - the CI checks that run on pull requests;
    - expected scale and performance targets (input sizes, request rates, latency or memory budgets) from docs, config or the commander. If none exist, write down your assumption.
-7. Record the repository, base branch, feature branch, visibility and site type at the top of `requirements.md`, and the rest under "Project facts" in `design.md`.
+7. Recommend a **mode**, using "Best for" in "Modes".
+8. If `asvs-verification` is installed, recommend whether the review needs an **ASVS check** (see "ASVS check" in Phase 5).
+   - Recommend one when the change adds or changes security-relevant code: authentication, sessions, access control, input handling or output encoding, file handling, tokens, cryptography, secure communication, security configuration, or security logging. Otherwise recommend none.
+   - Recommend when it runs: the final pass only (the default), or each task group and the final pass, for a large change with security work in several groups.
+   - Recommend a level: L2, unless the project or the commander names another.
+9. Record the repository, base branch, feature branch, visibility, site type, mode and ASVS check recommendation (each with a one-line reason) at the top of `requirements.md`, and the rest under "Project facts" in `design.md`.
 
 ### Phase 1 — Requirements → G1
 
 1. Collect the commander's goal. Ask about anything vague **before** you write. Give a recommendation with each question.
 2. Write `requirements.md`: user stories with EARS acceptance criteria, numbered `R1.1`, `R1.2`, … Add an "Out of scope" list and an "Open questions" list.
 3. Render `report-requirements.html`.
-4. **G1** — send the commander the report path and a plain summary (crystal-clear). Wait.
+4. **G1** — send the commander the report path and a plain summary (crystal-clear). Ask them to confirm the mode, with your recommendation. If `asvs-verification` is installed, also ask whether the review needs an ASVS check: none, the final pass only, or each task group and the final pass, and at which level. Give your recommendation (Phase 0, step 8). Wait. Record their answers in `requirements.md`.
 
 ### Phase 2 — Design → G2
 
@@ -128,7 +157,7 @@ Phases 1–5 each write a spec file and one HTML report; Phase 6 adds `report-fi
    - the tasks it depends on.
 
    When a task removes or replaces a feature that shared-rule tests use, plan a step before the data change that moves those tests onto a fixture, so they keep covering the rule.
-2. Build the **parallel plan**: put tasks into waves. A wave holds tasks with no dependency on each other and no shared files. Cap each wave at 3 tasks.
+2. Build the **parallel plan**: put tasks into waves. A wave holds tasks with no dependency on each other and no shared files. Cap each wave at 3 tasks. In fast mode, the waves hold task groups instead: groups with no dependency on each other and no shared files, at most 3 per wave.
 3. Render `report-tasks.html` with the task list, the waves, and a dependency diagram.
 4. **G3** — send the report and summary. Wait.
 
@@ -145,19 +174,29 @@ For each wave:
 6. **Merge** each unit's branch into the feature branch locally. Run the full build and tests once. If they fail, send the failure to the unit whose files are involved. Then remove the unit's worktree and branch.
 7. Tick the tasks in `tasks.md`. Add each unit's evidence files to `<spec root>/<feature>/evidence/`.
 
+**Fast mode.** Each wave holds task groups, and no auditor runs in this phase (rule 11). Run steps 1, 2, 6 and 7 only. In steps 1 and 2, give each group its own worktree and branch, and dispatch one developer per group, with the developer brief in fast mode and the group's ID as `{task_id}`. Keep each developer's handoff note: its auditor reads it in Phase 5. In step 6, merge each group's branch but keep its worktree and branch: Phase 5 fixes the group there. Note the commit each group branch was cut from. A failure in step 6 goes to the developer whose files are involved. Run every wave before Phase 5 starts.
+
 ### Phase 5 — Structure review → G4 (after each task group)
+
+**Fast mode.** This is the review-and-refactor phase. It starts once Phase 4 is done. For each group, first audit it, as Phase 4 steps 3–7 do for a task: the fixes are merged again, and the full build and tests run once more. Dispatch an auditor in task mode, with the group's handoff note and the group's ID as `{task_id}`. Give it the commit the group branch was cut from as the base for diffs, in place of `{feature_branch}`, because the branch is already merged. Relay its findings to the group's developer: continue that agent, or send a new developer the brief and the handoff note. Repeat until the verdict is `pass` (rules 5 and 10). Groups that share no files can be audited at the same time (rule 4). When a group passes, run steps 1–8 below on it.
 
 1. When a task group is done, dispatch a subagent to run `coupling-cohesion-review` on the code that the group added or changed (`git diff <base>...HEAD`), and on the units it talks to. Give it the task id `<group>` (`final` in the final pass). It also loads and follows `clean-finish`, and runs its checklist before it returns.
 2. Turn each 🔴 red item into a refactor suggestion: where it is, why it hurts, and the simplest fix. Also flag 🟢 items that look over-engineered.
 3. **Performance check.** Dispatch an auditor in structure-review mode (see `references/auditor.md`) with the reviewed code and the suggestion list. Tell it the change under review: the group's code, or the whole change in the final pass. It runs `performance-review` on the same code and rates the performance effect of each suggestion. Last, it runs `race-condition-review` on the same code, for races between the group's tasks: state that more than one task's code touches. A suggestion whose fix would cause a critical performance issue is **rejected**. Keep it in the report with the reason and the evidence.
+
+   **ASVS check.** Run it only if the commander chose one at G1 for this pass: every group plus the final pass, or the final pass only. Dispatch a subagent, the security verifier, at the same time as the performance check (they only read). It runs `asvs-verification` at the chosen level on the change under review: the code the group added or changed, or the whole change in the final pass, plus the components that code relies on. Unless the commander asked at G1 for a full verification of the component, scope it to the chapters the change touches, as a partial review. It also loads and follows `clean-finish`, and runs its checklist before it returns. It returns the report's tables and its JSON path.
+   - Its report is confidential (that skill's rule 5). Keep the JSON and the tables in the spec root, which is never committed (rule 6), and never put them in a commit, the pull request or a comment. On a public repository, everything pushed is public (rule 9).
+   - A **fail** in code the change added or modified is a finding: dispatch a fix unit at once, with ID `<group>-asvs-<n>` and the requirement's files as its files. Unlike a refactor, it may change behavior to add the missing control; its auditor adds a test that fails without the fix. The report's ASVS section lists it as fixed. A fail whose fix reaches beyond the change goes to G4 as a suggestion.
+   - A **not verified** item goes to G4 with the check that would settle it.
+   - After a fix, the security verifier checks the fixed requirements again. The fix unit's auditor runs its full audit (rule 10).
 4. **Contained critical items.** For each structure item scored 🔴 0 or 1, decide whether it is contained or ripples ("Critical alerts"). Then take each contained item, and each flaw or race the performance check marked `critical (contained)`:
    - If its fix is `keep` or `keep, with a change`, dispatch a fix unit at once, with the change applied. Brief it like a step-8 refactor unit: ID `<group>-fix-<n>`, the item's files as its files, and no behavior change.
    - If its fix is `keep, flagged` or `reject`, it goes to G4 as a normal suggestion.
    - A contained performance flaw or race has no such verdict. It goes straight to a fix unit, unless its fix would turn a structure item into 🔴 0 or 1; then it goes to G4.
    A fix unit's test output stays in `evidence/` as proof, but the fix is not listed by itself in any report or in the description.
-   Contained fix units must reach `pass` before step 6.
+   Contained fix units, and the fix units for ASVS fails, must reach `pass` before step 6.
 5. If the performance check returns `critical alert`, or any structure item scored 🔴 0 or 1 ripples, follow "Critical alerts" before you continue.
-6. Render `report-refactor-<group>.html`. Leave out the items already fixed as contained. Include **every race** found for the group: the races from its task audits and from the performance check.
+6. Render `report-refactor-<group>.html`. Leave out the items already fixed as contained. Include **every race** found for the group: the races from its task audits and from the performance check. When an ASVS check ran, add its section (see `references/spec-and-reports.md`).
 7. **G4** — send it to the commander. Wait for the all-clear on **which** of the suggestions and race fixes to do.
 8. Dispatch developer–auditor units for the approved refactors, the same way as Phase 4. Refactors must not change behavior: the auditor checks that the existing tests still pass, unchanged. A race fix may change behavior only in the race's bad interleaving: its auditor adds a test that forces that interleaving and fails without the fix.
 
@@ -165,7 +204,7 @@ Run this phase once more over the whole change before Phase 6. In this final pas
 
 ### Phase 6 — Pull request → G5
 
-1. Collect from the auditors: test counts, coverage, e2e results and the evidence files (screenshots, videos).
+1. Collect from the auditors: test counts, coverage, e2e results and the evidence files (screenshots, videos). If an ASVS check ran, also take the final pass's result line and verdict counts from the security verifier.
 2. Tidy the local commits on the feature branch if the project's conventions ask for it (for example, one commit per logical change, or the project's commit message format). Keep every commit buildable.
 3. Write the description with [references/pr-description.md](references/pr-description.md), using `crystal-clear`. If the project has a pull request template, fill in the template instead, and fit the reference's content into its sections.
 4. Run `python3 -I -B SKILL_DIR/scripts/time-report.py <projects-dir> --feature <feature>`, where `<projects-dir>` is the runtime's transcript folder for this project (in Claude Code, `~/.claude/projects/<project-slug>/`; in Kiro, `~/.kiro/sessions/`). Run it only after every subagent has finished. Render `report-final.html` with a short "Time spent" section from its output: time, tokens and estimated cost, or time and credits for a Kiro run (see [references/spec-and-reports.md](references/spec-and-reports.md)). If the script exits non-zero, put its message in "Time spent" instead of figures. The pull request description does not change.
@@ -199,13 +238,13 @@ A critical logic gap is not on this list. It is a normal finding that makes the 
 - **Contained**: the issue sits in code that the change under review added or modified, and its fix stays inside that code. The fix edits no code the change did not touch, and it changes nothing that code outside the change relies on: a public interface, shared state, a stored format, config, or behavior that other units see.
 - **Ripples**: anything else.
 
-The change under review is the task's code in task mode. In Phase 5 it is the group's diff, or the whole change in the final pass. When in doubt, treat the issue as a ripple.
+The change under review is the task's code in task mode (in fast mode, the task is a whole group). In Phase 5 it is the group's diff, or the whole change in the final pass. When in doubt, treat the issue as a ripple.
 
 A contained critical issue is fixed at once: no alert, no log entry, no gate. In task mode, the auditor reports it as a normal finding (`critical (contained)`, verdict `changes needed`), and the developer fixes it. In Phase 5, you send it to a fix unit (Phase 5, step 4).
 
 Only a critical issue that ripples goes through the steps below.
 
-Auditors raise performance and race alerts: every task-mode auditor (any developer–auditor unit, from Phase 4 on) and the structure-review auditor. You raise the coupling and cohesion alerts in Phase 5, after the performance check, so that each alert can state its fix's performance effect.
+Auditors raise performance and race alerts: every task-mode auditor (from Phase 4 on in thorough mode, from Phase 5 on in fast mode) and the structure-review auditor. You raise the coupling and cohesion alerts in Phase 5, after the performance check, so that each alert can state its fix's performance effect.
 
 1. **Pause.** Every running unit finishes its current developer or auditor pass, then waits. No new pass and no new unit starts.
 2. **Alert the commander now**, without waiting for the next gate. For each item, give: where it is (`file:line`), the symptom or the harm, the culprit, the evidence grade, the proposed fix with its cost and risk, and its effect on the other side (performance for a coupling, cohesion or race fix, coupling and cohesion for a performance fix). If the performance check rejected the item's fix, say so with the reason, and offer an alternative fix or acceptance instead. End with the request: approve the fix, or decline it. The commander's decision ends the pause: waiting units resume.
