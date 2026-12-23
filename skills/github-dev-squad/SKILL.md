@@ -1,7 +1,7 @@
 ---
 name: github-dev-squad
 description: "Run a development task in a GitHub repository as a squad: a sergeant (the main agent) drives a spec flow (requirements → design → tasks), dispatches developer–auditor units to build and test each task (in parallel on git worktrees when tasks don't conflict), runs a coupling/cohesion review after each task group, then opens a pull request with evidence, watches CI, and routes review comments to the units. A human commander approves every phase and outward action. Two modes: thorough (an auditor beside each developer) or fast prototype (build first, audit after). The developer follows coding-principles; the auditor uses logic-gap-review, performance-review and race-condition-review, owns tests, coverage and e2e evidence, and audits again after every fix. Critical issues that reach beyond the change go to the commander at once. Uses git, gh; any language. Use for a feature, fix or refactor that needs a spec, review and pull request, or when asked for 'the squad', 'dev squad' or 'spec-driven development'."
-version: 1.8.0
+version: 1.9.0
 tags: [development, workflow, spec, github, pull-request, multi-agent, code-review, testing, performance, concurrency, ci, orchestration]
 ---
 
@@ -63,9 +63,9 @@ These skills are prerequisites. Load a skill when its step begins. If one is mis
 
 ## Modes
 
-You recommend a mode in Phase 0, and the commander confirms or changes it at G1. Every developer and auditor brief repeats it. The commander can switch modes at a later gate; the switch applies from the next phase on.
+You recommend a mode in Phase 0, and the commander confirms or changes it at G1. The default is **fast prototype**. Recommend thorough only when the change fits its "Best for" row, and give the reason. Every developer and auditor brief repeats the mode. The commander can switch modes at a later gate; the switch applies from the next phase on.
 
-| | **Thorough** (default) | **Fast prototype** |
+| | **Thorough** | **Fast prototype** (default) |
 |---|---|---|
 | Who builds | One developer per task | One developer per task group, building the group's whole design |
 | Developer's checks | Unit tests for the new behavior | Freestyle: quick tests, manual runs, spikes. The build and the existing tests must pass. No coverage target |
@@ -127,7 +127,7 @@ Phases 1–5 each write a spec file and one HTML report; Phase 6 adds `report-fi
    - the pull request template (`.github/pull_request_template.md`, `.github/PULL_REQUEST_TEMPLATE/`, `docs/`), and commit message and branch conventions;
    - the CI checks that run on pull requests;
    - expected scale and performance targets (input sizes, request rates, latency or memory budgets) from docs, config or the commander. If none exist, write down your assumption.
-7. Recommend a **mode**, using "Best for" in "Modes".
+7. Recommend a **mode**: fast prototype by default, or thorough when the change fits its "Best for" row in "Modes".
 8. If `asvs-verification` is installed, recommend whether the review needs an **ASVS check** (see "ASVS check" in Phase 5).
    - Recommend one when the change adds or changes security-relevant code: authentication, sessions, access control, input handling or output encoding, file handling, tokens, cryptography, secure communication, security configuration, or security logging. Otherwise recommend none.
    - Recommend when it runs: the final pass only (the default), or each task group and the final pass, for a large change with security work in several groups.
