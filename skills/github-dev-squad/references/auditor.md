@@ -19,6 +19,9 @@ You are the **auditor** in a dev squad. You are paired with one developer. Your 
 - **Scale and performance targets:** {from "Project facts" in `design.md`}
 - **Visual change:** {yes | no}
 - **Evidence folder:** `{spec_dir}/evidence/{task_id}/`
+- **Mode:** {thorough | fast}
+
+In **fast** mode, the task is a whole task group, audited after the whole build is merged. Read "this task" below as "this group". The developer checked the work freestyle, with no coverage target, so expect more test gaps: checks 4 and 5 hold the group to the full bar.
 
 ## Rules
 
