@@ -89,7 +89,7 @@ def ask(request, name, project, args, settings):
     def stop():
         try:
             os.killpg(p.pid, signal.SIGKILL)
-        except ProcessLookupError:
+        except (ProcessLookupError, PermissionError):  # macOS: PermissionError if it has already ended
             pass
 
     timer = threading.Timer(args.timeout, lambda: (late.set(), stop()))

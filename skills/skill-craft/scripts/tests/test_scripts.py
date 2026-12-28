@@ -8,6 +8,7 @@ import sys
 import tempfile
 import time
 import unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import side_by_side  # noqa: E402
@@ -98,6 +99,20 @@ class StartCheck(Base):
         code, out, _ = self.run_check('no: slowend\n', '--timeout', '2')
         self.assertEqual(code, 0)
         self.assertIn('not started: slowend', out)
+
+    def test_works_when_an_ended_session_cannot_be_killed(self):
+        real = os.killpg
+
+        def mac_killpg(pid, sig):  # macOS says "not permitted" for a session that has already ended
+            try:
+                real(pid, sig)
+            finally:
+                raise PermissionError(1, 'Operation not permitted')
+
+        with mock.patch.object(os, 'killpg', mac_killpg):
+            code, out, err = self.run_check('no: nothing here\nyes: start\n')
+        self.assertEqual((code, err), (0, ''))
+        self.assertIn('2 of 2 as wanted', out)
 
     def test_bad_input(self):
         self.assertIn('line 1', self.run_check('maybe: x\n')[2])

@@ -1,7 +1,7 @@
 ---
 name: skill-craft
 description: "Create a skill that is proven to help, or find out early that it should not be built. Starts from a real failure, watches what an agent does without the skill, then researches authoritative sources three ways: to strengthen the idea, to debunk it, and to find a deeper way to solve the problem. Keeps only the findings that change what the agent does, writes a small skill, and compares fresh runs with and without it: are the results better, and does the agent keep to the wanted flow? Use when asked to create, design or research a new skill, turn a workflow, lesson or conversation into a skill, substantially rework an existing one, fix a skill that does not start when it should, or check whether a skill really helps, even if the user only says 'let's make a skill for X'. Not for small wording edits to a skill."
-version: 1.3.1
+version: 1.3.2
 tags: [skill, authoring, research, evaluation, meta]
 ---
 

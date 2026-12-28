@@ -17,6 +17,7 @@ Built on 2026-12-24 in one working session.
 9. Version 1.2.0: respect the principles, ask first
 10. Version 1.3.0: a real start check and results side by side
 11. Version 1.3.1: only real starts count
+12. Version 1.3.2: the start check works on macOS
 
 ---
 
@@ -215,3 +216,9 @@ The gain is in the flow. No run of the first request broke what the two other sk
 **Tests.** With both changes, the same ten requests: 10 of 10 alone, 9 of 10 next to the first skill, 10 of 10 next to the second. The one miss went to the other skill. Four new requests, two of them near misses, were right in all three setups. One run each, so a single miss can be chance.
 
 **Keep in mind.** A session that is stopped as soon as the skill starts often has no cost in its log. A sum made from the logs is therefore too low, and so are costs of the start check that were measured that way.
+
+---
+
+## 12. Version 1.3.2: the start check works on macOS
+
+`start_check.py` stops every session at the end, also one that has already ended. Linux accepts that. macOS answers with a `PermissionError`, and the script then reported "The check did not run". On a Mac, 7 of the 13 script tests failed. The error is now ignored at that point, and a new test imitates it on any system. The earlier versions were only tested on Linux.
