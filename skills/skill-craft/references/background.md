@@ -15,6 +15,8 @@ Built on 2026-12-24 in one working session.
 7. Open items
 8. Version 1.1.0: results and flow are judged apart
 9. Version 1.2.0: respect the principles, ask first
+10. Version 1.3.0: a real start check and results side by side
+11. Version 1.3.1: only real starts count
 
 ---
 
@@ -74,7 +76,7 @@ The request put research at the center. The evidence says research is necessary 
 | A premise that fails | Stop and tell the user | Build a corrected version and mention it | In the test without this skill, the agent built the corrected version first. The user should choose before the work is done |
 | Skill format rules | One short list in step 5 | A full format guide | Other authoring guides and package validators already cover format |
 | Research method | Points to `/evidence-driven-reasoning` | Its own grading rules | Avoids two versions of the same rules. The test runs without this skill already researched well |
-| Scripts | None | A length and front-matter checker | The package build already validates these |
+| Scripts | None | A length and front-matter checker | The package build already validates these. The two scripts since 1.3.0 do other jobs, see section 10 |
 | Light path | Included | One path for everything | The main source traces harm to heavy pipelines with no lighter way through |
 
 ---
@@ -161,3 +163,55 @@ The gain is in the flow. No run of the first request broke what the two other sk
 **A trap in the first round.** Fresh agents were given the session's saved notes, and one note already said "list the principles and get a yes". Some runs with the old version followed the note, so that round was not used for the first two rows. In the repeat, each agent was told that the saved notes belong to someone else. Check what a "fresh" agent can see before you trust a comparison. The typing-error runs come from the first round.
 
 **Open.** The step 2 line and the step 5 comparison have not been tested on their own. No run went on after the yes. The runs are few, so they show large effects only.
+
+---
+
+## 10. Version 1.3.0: a real start check and results side by side
+
+**Why.** Version 1.2.0 was compared with a public skill for creating skills. The skills that both built were about equally good. The other one did three things better: it tested in real sessions whether a skill starts, it kept a copy of the old skill, and it showed the user the outputs side by side.
+
+| Change | Where |
+|---|---|
+| Check in real sessions that the skill starts, with `scripts/start_check.py`. Choosing from a list is now the fallback | Step 6 |
+| One work folder in the project, with every output saved word for word | Step 2 |
+| Copy the old skill to the work folder before the first edit | "Pick the path" |
+| A page with the versions next to each other, with `scripts/side_by_side.py` | Steps 6 and 7 |
+| Start test agents as subagents, not as separate sessions | Step 2 |
+| After a change, repeat only the requests that the change can affect | Step 6 |
+
+**Why the start check is a script.** Each of these mistakes gave a wrong or no answer during the work, and none was easy to see:
+
+- A copy of the skill in the home folder hides the draft in the project. The check then tests the old description. The script loads project settings only.
+- Without the home settings, a session may not be able to sign in, and it hangs. The script passes on the sign-in settings, sends the first request alone, and stops after a time limit.
+- An agent may open a file before it loads the skill. A check that looks only at the first step counts that as a miss. The script looks at the whole run.
+- If a file that the request needs is missing, the agent may try another skill. The script names the skills that ran first.
+
+**Tests.** Claude Opus 5.6, with two Sonnet 5.6 builds, in clean sessions. 26 builds with five wordings of the draft: a new skill from corrections (12), an unseen new skill (8), a rework (5), and a request that rests on a wrong belief (1). The finished skills did tasks their builders had not seen. Fresh agents compared the outputs blind, in two orders.
+
+| What | Result |
+|---|---|
+| Start check gave a result | 24 of 25 builds. One early build skipped it |
+| Side-by-side page made | 25 of 25. In two early builds it was in a temporary folder, so step 2 now forbids that |
+| Rework: old skill copied, nothing changed before the yes | 5 of 5 |
+| Wrong belief: stopped with evidence | 1 of 1 |
+| Quality of the built skills, final wording against 1.2.0 | New skill from corrections: 14 better, 13 worse, 9 undecided. Unseen new skill: 14 better, 10 worse |
+| Quality, rework, first wording against 1.2.0 | 9 better, 7 worse |
+
+**Tested and left out: a limit on test agents for simple skills.** Two requests, one blind comparison and at most one more round cut a build from about $2.50 to $1.50 in one case and saved nothing in the other. Where it saved money, the skills were slightly worse: 4 better, 13 worse, 7 undecided against 1.2.0, while without the limit it was a tie. The facts in the outputs were equally right, and the losses were small. A skill is used many times and built once, so the limit was dropped.
+
+**Open.** The rework was not run again with the final wording. "Give each request" in step 2 was reworded after the last run. `start_check.py` works with Claude Code only. One to three builds per case show large effects only.
+
+---
+
+## 11. Version 1.3.1: only real starts count
+
+**Why.** `/skill-craft` itself was put through the start check: ten requests on Claude Opus 5.6, six that should start it and four that should not. It was tested alone, next to a public skill for creating skills, and next to a second one.
+
+| What went wrong | Change |
+|---|---|
+| "Write a README for this folder" counted as a start in every setup. The agent had only opened the skill's file to describe it | `start_check.py` counts only a real start, and lists opened files separately |
+| "My skill never starts when I say X, can you fix that?" did not start `/skill-craft` in 6 of 6 runs | The description now names a skill that does not start when it should |
+
+**Tests.** With both changes, the same ten requests: 10 of 10 alone, 9 of 10 next to the first skill, 10 of 10 next to the second. The one miss went to the other skill. Four new requests, two of them near misses, were right in all three setups. One run each, so a single miss can be chance.
+
+**Keep in mind.** A session that is stopped as soon as the skill starts often has no cost in its log. A sum made from the logs is therefore too low, and so are costs of the start check that were measured that way.

@@ -1,7 +1,7 @@
 ---
 name: skill-craft
-description: "Create a skill that is proven to help, or find out early that it should not be built. Starts from a real failure, watches what an agent does without the skill, then researches authoritative sources three ways: to strengthen the idea, to debunk it, and to find a deeper way to solve the problem. Keeps only the findings that change what the agent does, writes a small skill, and compares fresh runs with and without it: are the results better, and does the agent keep to the wanted flow? Use when asked to create, design or research a new skill, turn a workflow, lesson or conversation into a skill, substantially rework an existing one, or check whether a skill really helps, even if the user only says 'let's make a skill for X'. Not for small wording edits to a skill."
-version: 1.2.0
+description: "Create a skill that is proven to help, or find out early that it should not be built. Starts from a real failure, watches what an agent does without the skill, then researches authoritative sources three ways: to strengthen the idea, to debunk it, and to find a deeper way to solve the problem. Keeps only the findings that change what the agent does, writes a small skill, and compares fresh runs with and without it: are the results better, and does the agent keep to the wanted flow? Use when asked to create, design or research a new skill, turn a workflow, lesson or conversation into a skill, substantially rework an existing one, fix a skill that does not start when it should, or check whether a skill really helps, even if the user only says 'let's make a skill for X'. Not for small wording edits to a skill."
+version: 1.3.1
 tags: [skill, authoring, research, evaluation, meta]
 ---
 
@@ -22,7 +22,7 @@ Write two plain-text lines, each on its own line, without the backticks and not 
 
 - **Full path (steps 1–7):** the skill teaches judgment or a method.
 - **Light path (steps 1, 2, 5, 6, 7):** the skill records a known procedure, such as a command sequence or a team convention. The source is the procedure itself, so follow it instead of researching it. Skip the premise and every other research item.
-- **Rework, or a check of an existing skill:** in step 1, skip the "existing skill" row. Compare with the current version as well as with no skill. For a check only, do steps 1, 2 and 6 and report. Before you change the skill, make the stop in step 4, on the light path too.
+- **Rework, or a check of an existing skill:** in step 1, skip the "existing skill" row. Compare with the current version as well as with no skill. Before the first edit, copy the whole skill folder to the work folder (step 2), and tell the user where the copy is. For a check only, do steps 1, 2 and 6 and report. Before you change the skill, make the stop in step 4, on the light path too.
 
 ## Step 1: Frame the problem
 
@@ -50,9 +50,11 @@ If a row fits, **stop and tell the user before you build anything.**
 
 ## Step 2: Watch an agent without the skill
 
-Write two or three realistic requests, in the words the user would type. Include one hard or unusual case. Save them; step 6 uses them again.
+Write two or three realistic requests, in the words the user would type. Include one hard or unusual case. Save them, because step 6 uses them again.
 
-Give each one to a fresh agent that has not seen this conversation, on the model that will run the skill. Do not mention the skill or what you hope to see. **If a request would change anything real** (a deployment, a certificate, a published review), use a safe copy, or ask for the plan and the commands only. The same goes for step 6. If a request has an expected result, check that result yourself first, and state every fact it depends on.
+Make one work folder for everything you save. Put it in the project, outside the skill's folder, and not in a temporary folder, because the user may open it later. Save every output there word for word: one folder per version (`none`, `old`, `new`), and the same file name for the same request.
+
+Give each request to a fresh subagent that has not seen this conversation, on the model that will run the skill. Start it with your own subagent tool, not as a separate `claude -p` session, which costs more. Do not mention the skill or what you hope to see. **If a request would change anything real** (a deployment, a certificate, a published review), use a safe copy, or ask for the plan and the commands only. The same goes for step 6. If a request has an expected result, check that result yourself first, and state every fact it depends on.
 
 Read the full outputs and list what went wrong and **what was already right**. If step 1 names a flow, also list which parts of it the agent skipped.
 
@@ -111,7 +113,14 @@ Then read the whole skill for contradictions, repetition and terms that change m
 2. Compare each pair. For outputs that need judgment, ask a fresh agent to compare them **without knowing which one had the skill**. Read the outputs yourself too.
 3. If step 1 names a flow, check each part of it in every run: did the agent do it? Look at what it did, not only at what it reported.
 4. Compare the cost: time, tokens, extra steps, and the length of the output. A skill often makes output longer without making it better.
-5. Check the description against a few requests that should start the skill and a few near misses that should not.
+5. If the description is new or changed, check in real sessions that the skill starts. Six to eight requests are enough: about half should start it, the others are near misses that should not. Run them once, and again only after you change the description:
+
+   ```
+   python3 <this skill>/scripts/start_check.py --skill <draft> --requests <file> --model <runner> --with <similar skills>
+   ```
+
+   `--help` explains the rest. It uses Claude Code. For another runner, or if the check fails, let a fresh agent choose from a list of descriptions, and report that the start was not tested in a real session.
+6. If the user can judge the outputs, build a page in the work folder that shows the versions side by side, with `scripts/side_by_side.py`. The user may see what you and the blind comparison missed.
 
 | Result | Do this |
 |---|---|
@@ -120,7 +129,7 @@ Then read the whole skill for contradictions, repetition and terms that change m
 | Same results and same flow | Cut the parts that changed nothing. If nothing is left, suggest dropping the skill. The user decides |
 | Worse results, or a higher cost with no gain in results or flow | Find the rule that caused it, then fix or remove it |
 
-After any change to the rules, run the comparison again, or list the change as untested. Stop after three rounds without progress and report that. Two or three pairs show large effects only, so never report them as a measured improvement rate.
+After any change to the rules, repeat the requests that the change can affect, or list the change as untested. Stop after three rounds without progress and report that. Two or three pairs show large effects only, so never report them as a measured improvement rate.
 
 If you cannot run fresh agents, say **"not tested"** in the first lines of your report and give the user the requests to try. Trying the skill yourself does not count: you know what it is meant to do.
 
@@ -128,7 +137,7 @@ If you cannot run fresh agents, say **"not tested"** in the first lines of your 
 
 Write `references/background.md` for whoever changes the skill next: how it started, the sources with their read status and what each one gave, what you rejected and why, the test results, and what is still open. The light path needs only the origin and the test results.
 
-Tell the user, in this order: whether the results got better and how you know, whether the flow was followed and what the skill saves them from typing, what the research changed about their idea, what is still unproven, and what they need to decide. Install, commit or publish only when they ask.
+Tell the user, in this order: whether the results got better and how you know, whether the flow was followed and what the skill saves them from typing, what the research changed about their idea, what is still unproven, and what they need to decide. Add the path of the side-by-side page and of the old copy, if there are any. Install, commit or publish only when they ask.
 
 Never report only "no better than no skill": it says nothing about the flow, and a reader may take it as "useless". Say also that a skill is a request, not a lock. An agent can skip a step, so a rule that must never be broken needs a hook or a permission rule.
 
