@@ -2,6 +2,7 @@
 
 This repo holds skills for AI agents. Each skill is a folder in `skills/`:
 
+- **action-game-character-design**: Design a character for an action game in small steps, from a stick figure to the full character, and get the owner's choice before each build.
 - **asvs-verification**: Check an app against the OWASP ASVS security standard at a chosen level, and back each verdict with evidence from the code.
 - **character-design**: Design and polish 2D characters for games and animation, and check each pose with rendered silhouette, value and size passes.
 - **chart-craft**: Choose and draw each chart so it is honest, easy to read and accessible, and check it with a script.
