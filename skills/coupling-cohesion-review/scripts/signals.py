@@ -353,17 +353,13 @@ def sccs(graph, nodes):
 def history(root, known, commits, max_files):
     churn, pairs = collections.Counter(), collections.Counter()
     try:
-        top = subprocess.run(['git', '-C', root, 'rev-parse', '--show-toplevel'],
-                             capture_output=True, text=True, check=True).stdout.strip()
-        log = subprocess.run(['git', '-C', root, 'log', '-n', str(commits), '--no-merges', '--name-only',
+        log = subprocess.run(['git', '-C', root, 'log', '-n', str(commits), '--no-merges', '--name-only', '--relative',
                               '--pretty=format:%x00'], capture_output=True, text=True, check=True).stdout
     except (OSError, subprocess.CalledProcessError):
         return None, None, 0
-    real = {os.path.realpath(k): k for k in known}
     n = 0
     for chunk in log.split('\x00'):
-        fs = sorted({real[p] for x in chunk.split('\n') if x.strip()
-                     if (p := os.path.realpath(os.path.join(top, x))) in real})
+        fs = sorted({os.path.normpath(os.path.join(root, x)) for x in chunk.split('\n') if x.strip()} & known)
         if not fs:
             continue
         n += 1
