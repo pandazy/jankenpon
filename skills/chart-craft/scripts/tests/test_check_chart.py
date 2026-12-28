@@ -156,10 +156,11 @@ class StylesTest(unittest.TestCase):
     def test_sheet_parsing(self):
         rules = cc.parse_sheet('/* c */ <![CDATA[ text, .a, #b, rect.c.d { fill: red !important } '
                                'g > text { fill: blue } @media (prefers-color-scheme: dark) { .a { fill: #eee } } ]]>')
-        self.assertEqual([(r[0], r[2], r[3]) for r in rules],
-                         [(1, 'text', []), (10, '', [('.', 'a')]), (21, 'rect', [('.', 'c'), ('.', 'd')]),
-                          (100, '', [('#', 'b')])])
-        self.assertEqual(rules[0][4], {'fill': 'red'})
+        self.assertEqual([(r[0], r[2]) for r in rules],
+                         [(1, [('', 'text', [])]), (2, [('', 'g', []), ('>', 'text', [])]),
+                          (10, [('', '', [('.', 'a')])]), (21, [('', 'rect', [('.', 'c'), ('.', 'd')])]),
+                          (100, [('', '', [('#', 'b')])])])
+        self.assertEqual(rules[0][3], {'fill': 'red'})
 
     def test_cascade_and_inheritance(self):
         doc = cc.parse_document(
@@ -176,6 +177,49 @@ class StylesTest(unittest.TestCase):
         self.assertAlmostEqual(st.of(rect[0])['opacity'], 0.5)
         self.assertEqual(st.of(rect[1])['display'], 'none')
         self.assertIs(st.of(rect[0]), st.of(rect[0]))
+
+    def fills(self, css, body):
+        doc = cc.parse_document(f'<svg><style>{css}</style>{body}</svg>')
+        st = cc.Styles(doc)
+        return [st.of(n)['fill'] for n in doc.walk() if n.tag == 'rect']
+
+    def test_descendant_and_child_selectors(self):
+        body = '<g class="a"><g class="b"><rect class="k"/></g><rect class="k"/></g><rect class="k"/>'
+        self.assertEqual(self.fills('.a .k { fill: red }', body), ['red', 'red', 'black'])
+        self.assertEqual(self.fills('.a > .k { fill: red }', body), ['black', 'red', 'black'])
+        self.assertEqual(self.fills('.a>.b>.k { fill: red }', body), ['red', 'black', 'black'])
+        self.assertEqual(self.fills('.a .k { fill: red } .k { fill: blue }', body), ['red', 'red', 'blue'])
+        # The nearest .n is not a child of .m, but an outer one is.
+        nested = '<g class="m"><g class="n"><g><g class="n"><rect/></g></g></g></g>'
+        self.assertEqual(self.fills('.m > .n rect { fill: red }', nested), ['red'])
+        for unsupported in ('.a + .k', '.a ~ .k', '.a[x] .k', '.a:hover .k', '> .k', '.a >', '*'):
+            self.assertEqual(self.fills(unsupported + ' { fill: red }', body), ['black'] * 3, unsupported)
+
+    def test_condition_blocks_are_dropped(self):
+        for at in ('@media (prefers-color-scheme: dark)', '@container (max-width: 400px)'):
+            self.assertEqual(self.fills(at + ' { .a { fill: red } rect { fill: red } }', '<rect/>'), ['black'], at)
+
+    def test_css_variables(self):
+        rect = '<g class="a"><rect/></g>'
+        for css, want in (
+                (':root { --c: red } rect { fill: var(--c) }', 'red'),
+                ('.a { --c: red } rect { fill: var( --c ) }', 'red'),
+                (':root { --c: blue } .a { --c: red } rect { fill: var(--c) }', 'red'),
+                (':root { --b: red; --c: var(--b) } rect { fill: var(--c) }', 'red'),
+                (':root { --c: 1, 2, 3 } rect { fill: rgb(var(--c)) }', 'rgb(1, 2, 3)'),
+                ('rect { fill: var(--c, red) }', 'red'),
+                ('rect { fill: var(--c, var(--d, rgb(1, 2, 3))) }', 'rgb(1, 2, 3)'),
+                # A variable takes its value where it is declared, not where it is used.
+                (':root { --b: red; --c: var(--b) } .a { --b: blue } rect { fill: var(--c) }', 'red'),
+                # Names are case-sensitive.
+                (':root { --C: red; --c: blue } rect { fill: var(--C) }', 'red'),
+                # Unknown and circular variables stay as written, so they are never read as black.
+                ('rect { fill: var(--c) }', 'var(--c)'),
+                (':root { --b: var(--c); --c: var(--b) } rect { fill: var(--c) }', 'var(--c)'),
+                ('rect { fill: var(--c }', 'var(--c')):
+            self.assertEqual(self.fills(css, rect), [want], css)
+        self.assertEqual(self.fills(':root { --c: red }', '<rect fill="var(--c)"/><rect style="fill: var(--c)"/>'),
+                         ['red', 'red'])
 
     def test_font_units(self):
         f = cc.font_px
@@ -378,6 +422,39 @@ class Color(unittest.TestCase):
         styled = svg('<linearGradient id="h"><stop style="stop-color: #000"/><stop stop-color="none"/>'
                      '<stop stop-color="#888"/><stop stop-color="#fff"/></linearGradient>')
         self.assertNotIn(('FAIL', 'K2'), rules(styled))
+
+
+class Themes(unittest.TestCase):
+    """Charts whose colors come from CSS variables set on a wrapper, as theme-aware pages do."""
+    PAGE = ('<html><head><style>.w {{ --a: {a}; --b: {b}; --ink: {ink} }} .w .t {{ fill: var(--ink) }}'
+            '.w .pa {{ fill: var(--a) }} .w .pb {{ fill: var(--b) }}</style></head><body><figure class="w">'
+            + svg('<g data-series="A"><rect class="pa"/></g><g data-series="B"><circle class="pb" r="4"/></g>'
+                  '<text class="t" data-series="A">A</text><text class="t" data-series="B">B</text>')
+            + '<table><tr><th>x</th></tr></table></figure></body></html>')
+
+    def page(self, a='#6b5b4b', b='#0b5cad', ink='#1b1f24'):
+        return self.PAGE.format(a=a, b=b, ink=ink)
+
+    def test_clear_colors_pass(self):
+        self.assertEqual(items(self.page()), [])
+
+    def test_real_problems_are_still_found(self):
+        self.assertIn(('FAIL', 'K5'), rules(self.page(b='#6b5b4c')))
+        self.assertIn(('FAIL', 'K4'), rules(self.page(b='#dddddd')))
+        self.assertIn(('FAIL', 'L2'), rules(self.page(ink='#bbbbbb')))
+
+    def test_background_variable(self):
+        doc = cc.parse_document('<svg style="--bg: #222; background: var(--bg)"></svg>')
+        chart = cc.Chart(cc.top_svgs(doc)[0], doc, cc.Styles(doc), [], None, 11)
+        self.assertEqual(cc.to_hex(chart.bgs[0]), '#222222')
+
+    def test_unreadable_colors_warn_once(self):
+        found = items(self.page(a='color-mix(in srgb, red, blue)', b='var(--missing)'))
+        self.assertEqual([(i['level'], i['rule']) for i in found], [('WARN', 'CSS')])
+        self.assertIn('color-mix(in srgb, red, blue)', found[0]['message'])
+        self.assertIn('var(--b)', found[0]['message'])
+        fine = '<rect class="mark" fill="url(#p)" stroke="currentColor"/><rect fill="context-fill"/>'
+        self.assertNotIn(('WARN', 'CSS'), rules(svg('<pattern id="p"/>' + fine)))
 
 
 class Honesty(unittest.TestCase):

@@ -59,7 +59,7 @@ How they were captured: environment, sample data, flags, viewport. Anything odd 
 
 ## Sharing evidence
 
-Reviewers can't reach your local servers or files. The evidence must be in the pull request. The `gh` CLI cannot upload images into a pull request body, so pick one of these at G5 and tell the commander which, with your recommendation:
+Reviewers can't reach your local servers or files. The evidence must be in the pull request. The `gh` CLI cannot upload images into a pull request body, so pick one of these at the pull request gate and tell the commander which, with your recommendation:
 
 | Option | How | Good for | Cost |
 |---|---|---|---|
@@ -67,7 +67,7 @@ Reviewers can't reach your local servers or files. The evidence must be in the p
 | **B. Evidence branch** | Commit the files to a separate orphan branch (for example, `dev-squad-evidence`, path `<feature>/<task_id>/`), push it, and link each file by commit SHA: `https://github.com/<owner>/<repo>/blob/<sha>/<path>?raw=true`. | Automation; images. | Adds a branch to the repository for good. On a private repository, only people with access see the images. Videos show as links, not players. |
 | **C. Text only** | Put the test and coverage summaries in code blocks under "Testing Done". | Changes with no visual part. | None. |
 
-Whatever the option: on a **public** repository, all evidence is public. Check every file for secrets and personal data first (rule 9).
+Whatever the option: on a **public** repository, all evidence is public. Check every file for secrets and personal data first (rule 8).
 
 To make the evidence branch (option B), use a separate worktree so the feature branch is not touched:
 
@@ -80,7 +80,7 @@ git add <feature> && git commit -m "Evidence for <feature>"
 git push -u origin dev-squad-evidence
 ```
 
-## Posting order (after gate G5)
+## Posting order (after the pull request gate)
 
 1. Push the feature branch: `git push -u origin <branch>` (or to the commander's fork).
 2. Option B only: push the evidence branch, and put the SHA-pinned links into the draft.
@@ -89,7 +89,7 @@ git push -u origin dev-squad-evidence
    Add `--draft` if the commander chose a draft. Add `--reviewer`, `--label` or `--assignee` only with values the commander named.
 4. Read it back: `gh pr view <n> --json url,title,body`. Confirm that every section and image link is present. Option A: send the commander the URL and the list of files to drag, with the place for each.
    Then record each image's link in the task's `evidence.md`, next to its file (`Attached: <link>`). The spec folder can then leave the binary copy out of git, and handoff notes can point to the link.
-5. Watch the checks (SKILL.md, Phase 6 step 7).
+5. Watch the checks (SKILL.md, "Pull request", step 6).
 6. Mark it ready (`gh pr ready <n>`) only if the commander asks.
 
 ## Updating the description later

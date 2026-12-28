@@ -15,6 +15,7 @@ This repo holds skills for AI agents. Each skill is a folder in `skills/`:
 - **logic-gap-review**: Find bugs in the cases the code does not handle, and give an input that triggers each bug.
 - **performance-review**: Find what makes the code slow or use too much memory, rank each problem, and show the code that causes it.
 - **race-condition-review**: Find bugs that depend on timing, rank each one, and show the order of events that triggers it.
+- **skill-craft**: Create or rework a skill, and compare fresh runs with and without it to see whether it really helps.
 
 ## Download
 

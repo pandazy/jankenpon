@@ -87,23 +87,23 @@ Log = namedtuple('Log', 'time fields close path', defaults=(None,))
 # One model call: its first record's time, its model id and its usage dict.
 Call = namedtuple('Call', 'time model usage')
 TOKEN_KINDS = ('input', 'cache_write_5m', 'cache_write_1h', 'cache_read', 'output')
-# List prices in US dollars per million tokens, as of 2026-11: (input, output, cache read).
+# List prices in US dollars per million tokens, as of 2026-12: (input, output, cache read).
 # Cache writes cost 1.25x input (5 minutes) or 2x input (1 hour); fast mode doubles a call's cost.
 # Haiku 5.5 charges more for prompts over 100K tokens; this table uses its base tier.
 PRICES = {
     'claude-fable-5-2': (8, 40, 0.20), 'claude-mythos-5-2': (8, 40, 0.20),
     'claude-fable-5-1': (10, 50, 0.25), 'claude-mythos-5-1': (10, 50, 0.25),
     'claude-fable-5': (10, 50, 1.00),
-    'claude-opus-5-5': (4, 20, 0.20),
+    'claude-opus-5-6': (4, 20, 0.20), 'claude-opus-5-5': (4, 20, 0.20),
     'claude-opus-5': (5, 25, 0.50), 'claude-opus-4-8': (5, 25, 0.50), 'claude-opus-4-7': (5, 25, 0.50),
     'claude-opus-4-6': (5, 25, 0.50),
-    'claude-sonnet-5-5': (2, 10, 0.10),
+    'claude-sonnet-5-6': (2, 10, 0.10), 'claude-sonnet-5-5': (2, 10, 0.10),
     'claude-sonnet-5': (2, 10, 0.20),
     'claude-sonnet-4-6': (3, 15, 0.30),
     'claude-haiku-5-5': (0.10, 0.50, 0.01),
     'claude-haiku-4-5': (1, 5, 0.10),
 }
-# After a PRICES key, a '-' and a 1-2 digit part is a newer version (claude-opus-5-6), not a date.
+# After a PRICES key, a '-' and a 1-2 digit part is a newer version (claude-opus-5-7), not a date.
 VERSION = re.compile(r'-\d{1,2}([-@\[:]|$)')
 # The running totals in a Kiro creditSplit record.
 SPLIT = ('main', 'delegated', 'auxiliary')
@@ -448,7 +448,7 @@ def price_of(model):
 
     Any prefix before 'claude-' is dropped; then the longest key that equals the id, or is
     followed by '-', '@', '[' or ':', wins (so a dated or suffixed id still matches). A '-'
-    and a 1-2 digit version part is a model not in the table (claude-opus-5-6 is not claude-opus-5)."""
+    and a 1-2 digit version part is a model not in the table (claude-opus-5-7 is not claude-opus-5)."""
     if not isinstance(model, str):
         return None
     model = model[model.find('claude-'):] if 'claude-' in model else model

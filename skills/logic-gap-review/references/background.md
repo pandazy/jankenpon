@@ -19,18 +19,18 @@ That shift set the shape of the skill:
 
 ## 2. Sources and what each one contributed
 
-Evidence grades follow the skill's own scale. **Primary** means the source itself was read during the session. **Secondary** means it was read through a summary. **Recalled** means it was cited from memory and not re-read. Treat recalled authors and years as leads to check.
+Evidence grades follow the skill's own scale. **Primary** means the source itself was read during the session. **Secondary** means it was read through a summary. **Recalled** means it was cited from memory and not re-read. Treat recalled authors and years as leads to check. The table shows what the first version took from each source. The sources were opened again on 2026-12-27; the grades below are from that day, and section 8 lists what the notes had wrong.
 
 | Source | Grade | What it gave the skill |
 |---|---|---|
 | **Rice's theorem**: no algorithm decides any non-trivial behavioural property for every program | Recalled (standard result) | No tool can verify logic for all programs, so the skill is a **method with graded evidence**, not a verifier. It is also why the skill keeps **Suspected** and **Limits** sections: some gaps can't be closed and have to be named. |
 | **Hoare logic** `{P} C {Q}` and **Design by Contract** | Recalled | The first framing: correctness is relative to a stated contract. The requester moved away from spec-first work, so this survives only as the **oracle problem**. Code alone can't tell a correct result from a consistently wrong one, so every loophole must name a bad outcome (categories C1–C10). |
-| **McCabe, "A Complexity Measure"**, IEEE Transactions on Software Engineering, December 1976 | Secondary (via Wikipedia, and the bibliography of the next source) | The requester pointed out that McCabe's work also proposes a way to explore paths. It gave the skill **cyclomatic complexity** `v(G)`: the number of independent paths, which is the decision count plus one. |
+| **McCabe, "A Complexity Measure"**, IEEE Transactions on Software Engineering, December 1976 | **Primary** (most of it read) | The requester pointed out that McCabe's work also proposes a way to explore paths. It gave the skill **cyclomatic complexity** `v(G)`: the number of independent paths, which is the decision count plus one. |
 | **Watson & McCabe, *Structured Testing: A Testing Methodology Using the Cyclomatic Complexity Metric*, NIST Special Publication 500-235**, September 1996 | **Primary** (text extracted and read) | The most direct influence. The section numbers below are this report's. |
-| **Domain testing** (White & Cohen, 1980) | Recalled | Each path has an input domain bounded by its conditions. Test ON points (on the border) and OFF points (just across it). This became Step 3.2, **boundary values**. |
-| **Boundary-value analysis and equivalence partitioning** (popularized by Myers, *The Art of Software Testing*, 1979) | Recalled | The practical form of domain testing. Together with domain testing it gave the **gaps and overlaps** check (Step 3.1). |
-| **MC/DC** (Chilenski & Miller, 1994) | Recalled | Flip each part of a compound condition on its own (Step 3.3). Path counting treats `a && b \|\| c` as one decision, so this covers what it misses. |
-| **Data-flow testing** (Rapps & Weyuker, 1985) | Recalled | Cover each definition-to-use path. This became Step 3.5 and the script's `maybe-unassigned` check. It caught the worked example's bug independently of the path methods. |
+| **Domain testing** (White & Cohen, 1980) | Read in part, through the 1978 report behind the paper (White, Cohen & Chandrasekaran); the paper itself was not reachable | Each path has an input domain bounded by its conditions. Test ON points (on the border) and OFF points (just across it). This became Step 3.2, **boundary values**. |
+| **Boundary-value analysis and equivalence partitioning** (popularized by Myers, *The Art of Software Testing*, 1979) | Recalled (not reachable) | The practical form of domain testing. The **gaps and overlaps** check (Step 3.1) was added next to it as a reading habit; the domain testing report does not contain it. |
+| **MC/DC** (Chilenski & Miller, 1994) | Abstract only; the NASA tutorial on it (Hayhurst and others, 2001) was read in part | Show that each part of a compound condition can change the result on its own (Step 3.3). |
+| **Data-flow testing** (Rapps & Weyuker, 1985) | Read, as the 1981 report behind the paper; the paper itself was not reachable | Cover each definition-to-use path. This became Step 3.5 and the script's `maybe-unassigned` check. It caught the worked example's bug independently of the path methods. |
 | **Mutation testing** (DeMillo, Lipton & Sayward, 1978); **symbolic execution** (King, 1976); **fuzzing** (Miller et al., 1990); **property-based testing** (QuickCheck, Claessen & Hughes, 2000); **metamorphic testing** (Chen et al., 1998) | Recalled | Considered and **left out** of the procedure (see section 4). They remain good next steps for whoever acts on the loophole list. |
 | `/evidence-driven-reasoning` and `/coupling-cohesion-review` (companion skills) | Read | The evidence grades, the "suspected, not red" rule, the answer-first report, and the shape of the two stdlib scripts with their tests and coverage runner. |
 | **Practitioner experience** | Guess (no source) | The hidden-branch checklist (division, lookup, parse, NaN, timeout…), JavaScript coercion (the requester's own `'undefined'` example) and **sibling comparison**. No paper was used for these, and the skill doesn't claim one. |
@@ -115,3 +115,69 @@ Things to consider next, none of them decided:
 - detecting sinks called through a variable function;
 - an optional mutation-testing hand-off for downstream fix work;
 - a `meta.json`-driven HTML report renderer kept inside the skill.
+
+---
+
+## 7. Version 2.0.0: shorter, and aimed at what reviews miss
+
+**Why.** Fresh agents were compared with and without version 1.3.2 on six pieces of code. On small targets a strong model found every known bug without the skill, so most of the text taught what the model already did. The rework cut the main file from about 5,500 to about 1,200 words. It kept the rules that change the result, and put the attention on five places where reviews had missed bugs: lives, error paths, guards that cannot decide, promises, and neighbours.
+
+Sections 3 to 5 describe the older, longer procedure. The ideas still hold. The step numbers, the technique tables and the hidden-branch checklist are no longer in `SKILL.md`.
+
+**Results** (one run per cell, so only large effects count; never quote them as rates):
+
+| Code reviewed | Known bugs | None | 1.3.2 | 2.0.0 |
+|---|---|---|---|---|
+| Job runner, strong model | 7 | 7 | 7 | 7 |
+| Hook, small model | 7 | 5 and a part | 6 | 6 |
+| Cold-start module, small model | 8 | 8 | 7 | 8 |
+| Large real change, strong model | 19 | 2 and a part | 2 | 4 |
+| Second real change, unseen while writing, strong model | 8 | 1 | 1 | 0 |
+| **Total** | **49** | **23 and two parts** | **23** | **25** |
+
+- On the unseen change, 2.0.0 missed the one known bug that the other two found: a setting that is reported as changed but stays the same. It found more valid bugs that are not in the key (6, against 2 with 1.3.2 and 4 without a skill), and ran the most proofs.
+- With clean code and a small model, claimed plus suspected items were 6 (none), 8 (1.3.2) and 5 (2.0.0).
+- Over the same six reviews, tokens were 692,000 (none), 907,000 (1.3.2) and 830,000 (2.0.0). Added working time was 25, 42 and 29 minutes.
+- No run on the two real changes made a false claim.
+
+**Open.** The skill is not proven better than no skill. It gives the caller a fixed report shape and evidence grades, which other skills build on. All reviews missed most of the known bugs in the two real changes, so a clean list is not proof of clean code.
+
+---
+
+## 8. Version 2.0.1: the sources read, and one sentence made clear
+
+**Why.** Most of the sources in section 2 had been cited from memory. On 2026-12-27 three readers opened them, together with studies of which bugs occur, what reviews miss and whether checklists help. Then 1.3.2 and 2.0.0 were compared again.
+
+**Test.** Two invented projects with 30 planted bugs, both with their rules written in a README. Each version got seven full reviews: three by a strong model and four by a small one.
+
+| Project | Planted bugs | 1.3.2 | 2.0.0 |
+|---|---|---|---|
+| Ferry office (Python), strong model, two runs each | 16 | 16, 16 | 16, 16 |
+| Ferry office, small model, two runs each | 16 | 15, 16 | 14, 16 |
+| Parcel lockers (JavaScript), strong model, one run each | 14 | 14 | 14 |
+| Parcel lockers, small model, two runs each | 14 | 14, 14 | 14, 14 |
+
+- 2.0.0 used 15% to 21% fewer tokens. The ferry reviews were also scored blind, with the same counts.
+- The locker project held the kinds of bug that the readers thought the short text might miss: a claim from outside that is believed, a setting changed over old data, a check that refuses something valid, a record set before the action worked, an action that starts too late. No run missed one, so no rule was added.
+- The sentence "Do that, but don't write it up" was suspected of hiding simple bugs from the report. It did not.
+
+**The change.** The time log section ended with "In a report file, leave them out." In all six runs with a small model (four of these reviews and two shorter ones) the two lines were then missing from the chat as well. With "Write both lines in the chat even when the list goes into a file, and keep them out of that file", both of two runs wrote them. The other three review skills had the same sentence and got the same change.
+
+**What the sources say about the choices here**
+
+- Naming a few targets helps reviewers a lot; a checklist on top added nothing (Braz and others, 2022, two planted weaknesses in one change). This supports the five places instead of the long technique list.
+- Reviews in one large project missed 95% of the "used after it ended" defects in the sample (Paul, Turzo & Bosu, 2021). This supports "Lives".
+- "92% of failures come from bad error handling" is often quoted. It covers 48 catastrophic failures only; for the other failures in that study it was 25% (Yuan and others, 2014).
+- Most of these studies measured people, not agents.
+
+**What the older notes had wrong**
+
+- Path counting does not treat `a && b || c` as one decision. McCabe and the NIST report both count each condition.
+- "Gaps and overlaps" is not from domain testing. There the paths of a program split the input without gaps or overlaps.
+- Data-flow testing is not about "assigned before use". Its idea is which value reaches which use, for example a value left over from an earlier round of a loop.
+- "A path no input can take is a finding" is too strong. A loop with a fixed count has such paths and is fine. It is a finding when a promised rule is lost.
+- "No structural method sees code that doesn't exist" is too absolute. Such methods can find it by luck, but nobody can rely on them.
+- Checking the number of decision points against `v(G)` proves nothing when both come from the same list.
+- Complexity is a weak sign of risk. In Basili & Perricone (1984), modules with errors were no more complex than the others. The ranking script only orders the reading.
+
+**Open.** Both test projects had a README with exact rules, which makes bugs easier to find, and neither had a real history. On the two real changes in section 7 every version missed most of the known bugs.

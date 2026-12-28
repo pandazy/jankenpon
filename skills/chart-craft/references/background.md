@@ -2,7 +2,9 @@
 
 This note records where the skill came from, the sources behind its rules, and the choices made along the way. You don't need it to use the skill. Read it before you change the skill, so a change doesn't undo a decision that was made on purpose.
 
-Built on 2026-12-21 in one working session.
+Built on 2026-12-21 in one working session. Cut down and tested on 2026-12-24 (section 8).
+
+Rule ids (H1, K5) and layers refer to `rules.md`. Sections 1 to 7 describe versions 1.0.0 to 1.1.1, when those tables were still in `SKILL.md`.
 
 ---
 
@@ -12,7 +14,7 @@ The `/evidence-driven-reasoning` skill had a section, C5 "Visualize", with two p
 
 The requester asked to split the drawing part out, because how to draw a chart is independent of what the data looks like. They asked for a skill built like the `/coupling-cohesion-review` and `/logic-gap-review` skills (hard rules, graded catalog, procedure, an optional standard-library script with tests, and a background note). They also asked it to draw on authoritative material, take a wider view than labels and colors, and stay generic.
 
-After the first version, the requester asked the skill to own the choice of chart as well (the data affordance), so that evidence-driven-reasoning keeps only the instruction to chart each finding. Version 1.1.0 added the Form layer for that, and C5 now points here.
+After the first version, the requester asked the skill to own the choice of chart as well (the data affordance), so that evidence-driven-reasoning keeps only the instruction to chart each finding. Version 1.1.0 added the Form layer for that, and C5 pointed here. Since version 3.0.0 of that skill, the pointer is in its step 5.
 
 ---
 
@@ -52,7 +54,7 @@ Grades: **D** documented standard; **E** empirical (a controlled study or a code
 | Bartram & Stone (2011), grids and transparency | E | Abstract | L6: gridlines lighter than tool defaults |
 | Isenberg et al. (2011), dual-scale charts; Few (2008), dual-scaled axes | E, H | Full | H8. No study of two-unit dual axes was found; the rule rests on argument and style-guide consensus |
 | Tufte (1983, 2001): data-ink, lie factor, small multiples | C | Publisher page | H3's lie factor, M2. Treated as canon, not evidence (see Kosara) |
-| Kosara (2016), "An empire built on sand" | C | Abstract | Hard rule 3: rules carry their grade, and a heuristic is not enforced like a standard |
+| Kosara (2016), "An empire built on sand" | C | Abstract | Rules carry their grade, and a heuristic is not enforced like a standard |
 | Inbar et al. (2007), minimalism; Bateman et al. (2010), "useful junk"; Borkin et al. (2013, 2016), memorability; Haroz et al. (2015), ISOTYPE | E | Abstracts | H5, L8: images only as data; strip decoration, not structure; titles and text drive recall |
 | Siegrist (1996); Zacks et al. (1998); Fischer (2000): depth cues on bars and pies | E | Abstracts | H4. Zacks also found that nearby elements bias bar reading far more than depth does |
 | Skau & Kosara (2016), pies and donuts | E | Abstract and author summary | H4: flat, unexploded pies; readers read arcs and areas, not angles |
@@ -63,7 +65,7 @@ Grades: **D** documented standard; **E** empirical (a controlled study or a code
 | Hullman, Resnick & Adar (2015), hypothetical outcome plots | E | Full | The "A beats B" row of the uncertainty table |
 | Kay et al. (2016); Fernandes et al. (2018), quantile dot plots | E | Abstracts | The probability row of the uncertainty table |
 | Padilla, Kay & Hullman (2021), uncertainty visualization review | C | Abstract | Hard edges read as real limits; choose the form by task |
-| Munzner (2009), nested model; Munzner (2014), *Visualization Analysis and Design*; Mackinlay (1986), APT; Kindlmann & Scheidegger (2014), algebraic process; Moritz et al. (2019), Draco | C | Abstracts; Kindlmann full | Layer 2, Form (F1–F3), why choosing and drawing share one skill (section 4), the "go back to the form" list, and the stress tests in step 8 |
+| Munzner (2009), nested model; Munzner (2014), *Visualization Analysis and Design*; Mackinlay (1986), APT; Kindlmann & Scheidegger (2014), algebraic process; Moritz et al. (2019), Draco | C | Abstracts; Kindlmann full | Layer 2, Form (F1–F3), why choosing and drawing share one skill (section 4), the "go back to the form" list, and the "small change" test in step 1 |
 | Kong, Liu & Karahalios (2018, 2019), slanted and misaligned titles | E | Abstract; metadata | G1, G2 (the 2018 result only; the 2019 recall findings are unverified) |
 | Stokes et al. (2022, 2023), text and annotation | E | Abstracts | G6: annotate relations and numbers; no evidence for an annotation cap |
 | Ajani et al. (2022), declutter and focus | E | Abstract | G4, G1: declutter plus a focus color and headline helped recall |
@@ -76,11 +78,11 @@ Grades: **D** documented standard; **E** empirical (a controlled study or a code
 | Heer & Robertson (2007), animated transitions; Robertson et al. (2008), animation for trends | E | Full | M6 |
 | Kim, Moritz & Hullman (2021), responsive visualization | E | Abstract | M7 |
 | Lundgard & Satyanarayan (2022), four levels of description; Jung et al. (2022), alt text; Zong et al. (2022), screen-reader experiences; Elavsky et al. (2022), Chartability | E, H | Abstracts | A2, A3 |
-| Lo et al. (2022), misinformative visualizations; McNutt et al. (2020), visualization mirages; Cairo (2019); D'Ignazio & Klein (2020) | E, C | Abstracts; metadata | H10 and the step 8 stress tests: many misleading charts are drawn correctly but reason badly |
+| Lo et al. (2022), misinformative visualizations; McNutt et al. (2020), visualization mirages; Cairo (2019); D'Ignazio & Klein (2020) | E, C | Abstracts; metadata | H10 and the claim checks in step 1: many misleading charts are drawn correctly but reason badly |
 | Textbooks: Wilke (2019), Munzner (2014), Cairo (2012–2023), Few (2012, 2013), Kirk (2024), Schwabish (2021), Knaflic (2015), Healy (2018), Wilkinson (2005), Wickham (2010), Ware (2020) | C | Wilke chapters full; others publisher pages | The layer order, B1–B4, G3, G7, G8, M8, M9, and the "within reason" view of minimalism |
 | Style guides: FT Visual Vocabulary, BBC cookbook, Urban Institute, UK Government Analysis Function, ONS service manual, Royal Statistical Society, Datawrapper | C (as consensus) | Full | The consensus behind G1, G3–G7, L4–L6, M2, M8, M9 and the "when rules conflict" table |
 
-The style guides are cited for the ideas they share, never for their brand colors, fonts or templates (hard rule 5).
+The style guides are cited for the ideas they share, never for their brand colors, fonts or templates.
 
 ---
 
@@ -114,7 +116,7 @@ The same research corrected three statements in the old C5 type table: the 3-D r
 | Grayscale | Required for ordered scales, not for categories | Grayscale for everything | Distinct grayscale steps cannot cover more than about three categories. |
 | Script scope | Static checks on the file; marks found through tags | A renderer or headless browser | Standard library only means it runs anywhere. What it cannot see (overlap, text on marks) goes to the visual check and review questions. |
 | Tags | Opt-in `data-*` attributes | Guessing which shapes are data | Guessing would mix gridlines and axes with data and give false findings. Untagged charts get one clear `TAG` warning. |
-| Script rule ids | The same ids as the layer tables | A separate numbering | One id means one rule, in the skill and in the script output. |
+| Script rule ids | The same ids as the tables in `rules.md` | A separate numbering | One id means one rule, in the tables and in the script output. |
 
 ---
 
@@ -148,3 +150,41 @@ Ideas for later, none of them decided:
 - an optional render step (a headless browser) for overlap and text-on-mark contrast;
 - Brettel (1997) simulation for tritan checks;
 - a worked example chart in `SKILL.md`.
+
+---
+
+## 8. The cut to a short version (1.2.0, 2026-12-24)
+
+**Why.** Version 1.1.1 had never been compared with an agent that had no skill. A first check (Opus 5.6, three requests, one run each, blind judge) gave one small win with the skill, one without and one tie, for about 20% more tokens and 50% more time. `SKILL.md` was about 6,400 words long.
+
+**What changed.**
+
+- `SKILL.md` went from about 6,400 to about 1,500 words. The rule tables moved word for word to `rules.md`, and the script manual to `script.md`.
+- The claim check moved to the front, because every test request contained a claim the data did not fully support.
+- Reviews no longer show rule ids. A reader who has only the review cannot look them up.
+- The script now reads CSS variables and nested selectors. Before, it read such colors as black and failed good charts with a color difference of 0. A color it cannot read now gives one `WARN CSS`.
+
+**How it was tested.** Four requests: a survey difference inside the noise, a causal claim with a second cause, a review of a misleading chart, and a growth claim for a phone newsletter (new, so the short version could not be fitted to it). One run each on Opus 5.6 and Haiku 5.5. Fresh judges compared screenshots without knowing the source.
+
+| Comparison | Opus 5.6 | Haiku 5.5 |
+|---|---|---|
+| First short version against 1.1.1 | Better on 3, worse on 1 (small) | Better on 4 |
+| First short version against no skill | Not run | Worse on 2 of 2 (one small, one moderate) |
+| Revised short version against 1.1.1 | Better on 2 of 2 (small) | Better on 2, worse on 1 (small) |
+| Revised short version against no skill | Better on 1 of 1 (small) | Better on 2 (one large), worse on 1 (moderate) |
+
+**What the first round showed, and the rule it led to:**
+
+| Mistake | Rule |
+|---|---|
+| The title dropped the user's message although a limited form of it was true | Keep the message and add the limit |
+| Titles, notes and sources inside the SVG collided, were cut off, or shrank to 6 px on a phone | Put them in HTML around the SVG; draw phones separately; check each width |
+| A difference was labeled in the wrong direction | A ahead is positive |
+| A second panel of statistics crowded a slide | Prefer one view |
+| The script failed charts whose context marks were all gray on purpose | Give those marks one shared `data-series` name |
+
+The revised version took "one view" too far on the survey request: the chart left out the scores themselves. The rule now says to keep the values the title rests on visible. One more Haiku run with that wording did so; it was looked at, not judged blind. The sentence in step 6 about checking a separate phone drawing by eye was added last and has not been tested.
+
+**Cost against 1.1.1 on the same requests** (one run each, so small differences are noise): the first short version used 19% fewer tokens and 18% less time on Opus, and 6% fewer tokens and 4% more time on Haiku. The revised version gave most of that back, because it makes agents draw for the phone and look at every width: 3% fewer tokens and 3% more time on Opus, 4% more tokens and 30% more time on Haiku. **The gain is better charts, not a cheaper run.**
+
+**Limits.** One run per cell shows large effects only. No request covered dashboards, maps, networks, interaction or motion, so whether agents open `rules.md` when they need it is untested.

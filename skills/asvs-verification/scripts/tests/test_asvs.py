@@ -1,5 +1,6 @@
 """Tests for asvs.py: loading, checklist, report checks and Markdown output."""
 import json
+import os
 import unittest
 
 from helpers import CSV, TempDir, load, run
@@ -44,7 +45,8 @@ class Fixture(TempDir):
 class TestLoad(Fixture):
     def test_csv_and_flat_json_agree(self):
         rows = asvs.load_standard(self.std)
-        flat = [{'chapter_id': r['chapter_id'], 'chapter_name': r['chapter_name'], 'req_id': r['req_id'],
+        flat = [{'chapter_id': r['chapter_id'], 'chapter_name': r['chapter_name'],
+                 'section_name': r['section'], 'req_id': r['req_id'],
                  'L': str(r['level']), 'req_description': r['description']} for r in rows]
         j = self.write('x.flat.json', {'requirements': flat})
         self.assertEqual(asvs.load_standard(j), rows)
@@ -60,6 +62,8 @@ class TestLoad(Fixture):
             'shape.json': {'requirements': [{'req_id': 'V1.1.1'}]},
             'level.csv': 'chapter_id,req_id,L\nV1,V1.1.1,high\n',
             'broken.json': '{not json',
+            'pre-release.csv': 'chapter_id,req_id,req_description,L\nV1,V1.1.1,[P:GRAMMAR] Verify that alpha one.,1\n',
+            'pre-release-inside.csv': 'chapter_id,req_id,req_description,L\nV1,V1.1.1,Verify that the [P:WORDING] alpha one.,1\n',
         }
         for name, body in cases.items():
             p = self.path(name) if body is None else self.write(name, body)
@@ -123,12 +127,21 @@ class TestCheck(Fixture):
         self.assertEqual(code, 1, out)
         return out
 
-    def test_good_report_passes_with_markdown(self):
-        code, out, err = self.check(self.filled(), '--markdown')
-        self.assertEqual(code, 0, out + err)
-        self.assertTrue(out.startswith('OK'))
+    def tables(self, report, name='tables.md'):
+        """Check a good report with --tables; return what was printed and what was written."""
+        code, printed, err = self.check(report, '--tables', self.path(name))
+        self.assertEqual(code, 0, printed + err)
+        with open(self.path(name), encoding='utf-8') as fh:
+            return printed, fh.read()
+
+    def test_good_report_writes_tables(self):
+        printed, out = self.tables(self.filled())
+        self.assertEqual(printed.splitlines()[0], 'OK')
+        self.assertIn('Result: does not meet level 2 (1 failed)', printed)
+        self.assertNotIn('src/', printed)
+        self.assertTrue(out.startswith('**Confidential.**'))
         self.assertIn('**Result:** does not meet level 2 (1 failed)', out)
-        self.assertIn('| v9.8.7-1.1.2 | L2 | src/a.py:3, src/b.py:9-14 | the export path skips the encoder |', out)
+        self.assertIn('| v9.8.7-1.1.2 A one | L2 | src/a.py:3, src/b.py:9-14 | the export path skips the encoder |', out)
         self.assertIn('| V10 Kappa | 0 | 0 | 0 | 1 |', out)
         self.assertIn('### Passed (1)', out)
         self.assertIn('CC BY-SA 4.0', out)
@@ -138,24 +151,47 @@ class TestCheck(Fixture):
         for it in r['items']:
             if it['verdict'] == 'fail':
                 it.update(verdict='pass')
-        _, out, _ = self.check(r, '--markdown')
+        _, out = self.tables(r, 't1.md')
         self.assertIn('level 2 not shown (1 not verified)', out)
         self.assertIn('### Failed (0)\n\nNone.', out)
         for it in r['items']:
             if it['verdict'] == 'not-verified':
                 it.update(verdict='pass', evidence='read', locations=['cfg/proxy.conf:4'])
-        _, out, _ = self.check(r, '--markdown')
-        self.assertIn('meets level 2 for the scope above', out)
+        printed, _ = self.tables(r, 't2.md')
+        self.assertIn('Result: meets level 2 for the scope', printed)
 
-    def test_partial_review_makes_no_claim(self):
+    def test_tables_need_a_good_report_and_a_new_file(self):
+        bad = self.filled()
+        bad['scope'] = ''
+        code, _, _ = self.check(bad, '--tables', self.path('t.md'))
+        self.assertEqual(code, 1)
+        self.assertFalse(os.path.exists(self.path('t.md')))
+        self.write('t.md', 'mine')
+        code, out, err = self.check(self.filled(), '--tables', self.path('t.md'))
+        self.assertEqual(code, 2)
+        self.assertNotIn('OK', out)
+        self.assertIn('cannot write', err)
+        with open(self.path('t.md'), encoding='utf-8') as fh:
+            self.assertEqual(fh.read(), 'mine')
+
+    def test_lowest_failed_level_is_named(self):
+        r = self.filled()
+        r['items'][0].update(verdict='fail', evidence='read', locations=['a.py:1'], note='gap', fix='close it')
+        _, out, _ = self.check(r)
+        self.assertIn('does not meet level 2 (2 failed); it does not meet level 1 either', out)
+
+    def test_partial_review(self):
         code, _, err = run('asvs', 'checklist', self.std, '--level', '1', '--chapter', 'V1',
                            '--out', self.path('p.json'))
         self.assertEqual(code, 0, err)
         r = self.read_json('p.json')
         r['scope'] = 'output layer'
         r['items'][0].update(verdict='pass', evidence='read', locations=['a.py:1'], note='ok')
-        _, out, _ = self.check(r, '--markdown')
-        self.assertIn('partial review', out)
+        _, out, _ = self.check(r)
+        self.assertIn('nothing failed in these chapters, which does not show that the level is met', out)
+        r['items'][0].update(verdict='fail', fix='close it')
+        _, out, _ = self.check(r)
+        self.assertIn('Result: does not meet level 1 (1 failed); partial review', out)
 
     def test_coverage_and_scope(self):
         r = self.filled()
@@ -244,7 +280,7 @@ class TestCheck(Fixture):
     def test_markdown_escapes_cells(self):
         r = self.filled()
         r['items'][1]['note'] = 'a | b\nc'
-        _, out, _ = self.check(r, '--markdown')
+        _, out = self.tables(r)
         self.assertIn('a \\| b c', out)
 
     def test_missing_standard_is_a_clean_error(self):

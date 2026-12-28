@@ -1,7 +1,7 @@
 ---
 name: crystal-clear
-description: "Write every answer so any reader gets it on the first read. Internally applies two methods — ASD-STE100 Simplified Technical English (short sentences, one meaning per word, active voice, one instruction per step) and the Feynman Technique (understand it well enough to explain it to a 12-year-old, find and fix your own gaps, use plain words and concrete examples) — but the reader only ever sees the result: a direct, plain answer. No method headings, no 'explained simply' sections, no mention of either standard. Use for any answer, explanation, summary, instruction, or document where the reader must understand quickly, and whenever the user asks for something easy to read, plain, simple, clear, or ELI5."
-version: 1.0.0
+description: "Write text for people so that they get it on the first read: the answer first, in plain and exact words, with nothing that only insiders understand. Two methods work silently behind it: ASD-STE100 Simplified Technical English and the Feynman technique. Use for explanations, summaries, reports, READMEs, instructions, CR or pull request descriptions, review comments and messages to colleagues, and whenever someone asks for simple, plain, clear or ELI5, or says that they still don't understand. Not for text that only agents read, such as a brief for a subagent, and not for code."
+version: 1.1.0
 tags: [communication, writing, clarity, plain-language, simplified-english, ste100, feynman, explanation, readability]
 ---
 
@@ -23,6 +23,8 @@ Two methods do the work in the background:
 - Any answer to a question, any explanation, summary, instruction, or report.
 - The user asks for "simple", "plain", "easy to read", "clear", "ELI5", "in layman's terms", or says an earlier answer was confusing.
 - The topic is technical, abstract, or full of jargon, and the reader may not be an expert.
+
+Not for text that only agents read, such as a brief for a subagent, and not for code.
 
 ---
 

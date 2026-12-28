@@ -645,13 +645,15 @@ class Tokens(unittest.TestCase):
         self.assertEqual(S.price_of(OPUS), (4, 20, 0.20))
         self.assertEqual(S.price_of('global.anthropic.claude-opus-5-5'), (4, 20, 0.20))  # platform prefix
         self.assertEqual(S.price_of('claude-opus-5-5[1m]'), (4, 20, 0.20))  # longest key wins over claude-opus-5
+        self.assertEqual(S.price_of('claude-opus-5-6[1m]'), (4, 20, 0.20))
+        self.assertEqual(S.price_of('claude-sonnet-5-6'), (2, 10, 0.10))
         self.assertEqual(S.price_of('claude-opus-5-20261101'), (5, 25, 0.50))  # dated id
         self.assertEqual(S.price_of('us.anthropic.claude-haiku-4-5@20251001'), (1, 5, 0.10))
         self.assertEqual(S.price_of('claude-sonnet-5:0'), (2, 10, 0.20))
         self.assertEqual(S.price_of('claude-opus-5-5-20261101'), (4, 20, 0.20))
         self.assertEqual(S.price_of('anthropic.claude-opus-4-6-v1:0'), (5, 25, 0.50))
         # a newer minor version is not priced as its parent
-        for unknown in ('claude-opus-5-6', 'claude-sonnet-5-6', 'claude-fable-5-3', 'claude-opus-5-6[1m]',
+        for unknown in ('claude-opus-5-7', 'claude-sonnet-5-7', 'claude-fable-5-3', 'claude-opus-5-7[1m]',
                         'claude-opus-55', 'claude-opus', 'gpt-5', '', None, 7):
             self.assertIsNone(S.price_of(unknown), unknown)
 

@@ -1,237 +1,111 @@
 ---
 name: performance-review
-description: "Evaluate the performance of specified code, then find and rank its performance flaws. For each flaw, state the symptom (what a user, operator or monitor observes, such as slow responses, high CPU, growing memory or timeouts) and the culprit (the exact code, the mechanism and the input or load that triggers it). Classify flaws by type (algorithmic complexity, redundant work, I/O round trips, blocking and contention, memory, data structures, payload size, startup, caching, abstraction overhead), rank them by severity (from impact × frequency × growth) and then by share of the total cost, and grade the evidence. Every fix is checked against coupling and cohesion, so a speed-up does not quietly break module boundaries, and a refactor for modularity does not quietly cost speed. Any language, framework or domain. Read-only: it reports, it does not optimize. Use when asked why code is slow, to review performance, find bottlenecks, hot paths, N+1 queries, memory growth, scalability limits, or 'will this scale?'."
-version: 1.1.1
-tags: [performance, profiling, bottlenecks, complexity, scalability, latency, memory, code-review, coupling, cohesion, refactoring, trade-offs]
+description: "Find what makes code slow, makes it block or makes it grow, or will at the expected size, and say what to fix first. Works on a complaint ('search became slow'), a change, a package or a whole repo, in any language. Follows the slow path from the start to its real cause, measures at two sizes on a local copy, and looks hardest where reviews usually stop too early (a cost hidden behind a harmless call, an index or cache that does not work, things that are added and never removed, text patterns that explode, one wait that stops everybody, rare moments with a lot of work). Every finding has the symptom people notice, the exact code that causes it, the size at which it hurts, and the cheapest fix that keeps the module boundaries. Also says what is fine as it is. Read-only: it reports, it does not optimize. Use when asked why code is slow, to find bottlenecks, hot paths, N+1 queries, memory growth or scaling limits, or to answer 'will this scale?'. Not for general bug hunting, races or code structure."
+version: 2.2.1
+tags: [performance, profiling, bottlenecks, complexity, scalability, latency, memory, code-review]
 ---
 
 # Performance Review
 
-Find where code spends more time, memory or I/O than it needs to. For each flaw, say what someone observes (the **symptom**) and which code causes it and why (the **culprit**). Rank the flaws, and give fixes that keep the code's module boundaries healthy.
+Tell the owner what is slow or soon will be, which code causes it, and what is the least they can do about it. You return a report. Someone else changes the code.
 
-- A **symptom** is an observable effect: a slow page or request, high CPU, memory that keeps growing, a timeout, a long queue, a slow start.
-- A **culprit** is the cause in code: a `file:line`, the mechanism (for example "one database query per list item") and the trigger (for example "lists over 1,000 items").
-- A **hot path** is code that runs often, sits on the critical path of a request, job or frame, or takes a large share of the total cost. Most flaws matter only on hot paths.
+The plain cases need no method: a query for each item, a loop in a loop, a file read on every call. Report the ones that matter. Steps 2 and 3 are for the ones that reviews miss, and they come on top.
 
-Performance and modularity pull in different directions at times. Clean boundaries can add calls, copies and indirection; speed-ups can merge units or share state. This skill treats both as standard engineering goals and makes every trade-off explicit (see "Design tension").
+## Rules
 
-`references/background.md` explains how and why the skill was built: its sources, its trade-offs, and the reasoning behind the method. Read it before changing the skill. You don't need it to run one.
-
-## Hard rules
-
-1. **Read-only.** Do not edit the reviewed code. Write benchmarks and reproductions only in a temporary folder outside the reviewed repo.
-2. **Local measurement only.** Profile and benchmark only local code or a local build. Never send load, benchmarks or stress tests to a shared or deployed system. Read existing metrics, traces or logs from such systems only if the user gives them or you already have read access, and do not change anything there.
-3. **Culprits are code, never people.** Name the unit, line and mechanism. Do not name or guess authors, teams or groups, and do not use version history to assign blame. History may show *when* code changed, not *who* is at fault.
-4. **Context-agnostic.** Assume nothing about the language, runtime, framework, hosting, product or domain. Describe units by their role ("the list loader", "the cache", "the export job"), not by what the business does. Learn conventions, budgets and expected scale from the repo and the user. If the repo states performance targets, judge against them and cite them.
-5. **Own words, no copied material.** The flaw types below are standard, public engineering vocabulary. Describe them in your own words. Quote the reviewed code only as far as needed to prove a finding. Do not put secrets, credentials, personal data or large code blocks into the report.
-6. **Evidence or label.** Every finding cites `file:line`, a symptom, a culprit with its trigger, and an evidence grade (see "Evidence"). A **critical** or **high** finding must rest on a measurement or on code you read end to end with a known or stated input size, never on a pattern match alone.
-7. **Hot path first.** Spend reading and measuring time on hot paths. Off the hot path, severity is capped at low (see "Severity").
+1. **Read-only and local.** Never edit the reviewed code. Measure on a copy in a scratch folder, with local or made-up data. Never send load to a shared or deployed system. Read its logs and metrics only if you were given them or already have access. At the end, stop what you started and delete large test data.
+2. **Symptom and cause, both.** Each finding says what someone notices and at what size, and which `file:line` causes it and how. Name code, never people.
+3. **The size decides.** A slow method on ten items is fine. Look for the real numbers: how many, how often, how large, and which target. They are in the documents, settings, limits in the code, test data and logs. If there is no number, say which one you assumed.
+4. **Show how you know:** measured, read, or only suspected. A serious finding that you only suspect comes with the check that would settle it. Call a part fine only if you opened it and know its size. Otherwise it belongs under limits.
+5. **Give the cheapest fix that removes most of the cost, inside the code that owns the work.** Try these in order: a better method or query in the owner; a call that takes many items at once; a cache inside the owner, with a limit and a rule for when an entry is dropped; moving the work to where the data is. A fix that goes around an owner or shares its state needs a measured, serious problem and no better way; say what it will cost later.
+6. **Check what the fix breaks:** the result and its order, data that is now out of date, late or repeated input, other callers, and rules in the project's documents.
+7. **Simple beats slightly faster.** No fix for rare or small work. If existing code is complicated for speed that nobody needs, say so.
+8. **One cause, one item,** with all its places. No secrets or personal data in the report.
 
 ## Time log
 
-Write two log lines, so a later usage study can measure how long this skill took. Write each one as plain text on a line of its own: not in a code block, and not through a tool. The code spans below only show the text; write it without the backticks.
+Write two plain-text lines, each on its own line, without the backticks and not through a tool: `[skill-log] skill=performance-review event=start` before step 1, and `[skill-log] skill=performance-review event=end` after your report or when you stop early. If the caller gave you a task id, add `task=<id>` to both. Write both lines in the chat even when the report goes into a file, and keep them out of that file.
 
-- **Start:** before step 1, write `[skill-log] skill=performance-review event=start`.
-- **End:** after your report (the Report section), even when a caller folds it into a larger report, or when you stop early (for example, to return a critical finding at once), write `[skill-log] skill=performance-review event=end`.
-- If the caller gave you a task id, add `task=<id>` to the end of both lines. Add no other fields.
+## Step 1: Read
 
----
+Read the documents, the settings and the code in scope, in full if you can. For a change, read the diff, the new files and the busy code they join. Write down every stated target.
 
-## Flaw types
+Write down the **busy entry points** too: the pages, endpoints, jobs or pieces of code that are used most. Take them from the request or the project's documents. If neither names any, look for the obvious ones in the code: the front page (the portal, home or sign-in page where visitors arrive), the main routes, the busiest job, a function that many paths call. List up to five as options, each with the reason you picked it, and let the user choose several or add their own. Ask this before you measure anything, and stop there until they answer: it decides where you look first. If nobody can answer, for example in a subagent, count only the front page as busy, and say so in the report.
 
-Give each finding one type: the one closest to the root cause. Mention others in the culprit text.
+Then list what runs for each request, event, item, frame, minute and day. For each entry, how often times how long is its cost. Start with the largest, but keep the list: step 3 goes through all of it.
 
-| # | Type | Mechanism | Typical culprits | Typical symptoms |
-|---|---|---|---|---|
-| P1 | **Algorithmic complexity** | Work grows faster than the input. | Nested loops over the same data; a linear search inside a loop; repeated sorting; string building by repeated concatenation in a loop (in languages where strings are immutable); recursion without memoization. | Fine on small data, slow or stuck on large data. Time grows much faster than input. |
-| P2 | **Redundant work** | The same result is computed more than once. | A value recomputed in every loop pass; the same parse, regex compile or lookup repeated; derived data rebuilt on every call or render; work done for results nobody uses. | High CPU with no matching increase in useful output; UI that re-renders or lags. |
-| P3 | **I/O round trips** | Many small calls where one or a few would do, or calls made one after another that could overlap. | One query or request per item (the "N+1" pattern); chatty calls across a boundary; independent calls awaited in series; no batching. | Latency that grows with item count; many tiny calls in traces; high load on a database or remote service. |
-| P4 | **Blocking and contention** | Work waits on something it should not wait on. | Blocking I/O or heavy CPU on an event loop or UI thread; a lock held during I/O; one global lock for unrelated data; a connection or thread pool that is too small or never released. | Throughput that stops growing as load grows; freezes; long tail latency; idle CPU while requests queue. |
-| P5 | **Memory and allocation** | More memory, or more allocations, than the work needs. | Loading a whole dataset to use part of it; copying large values between layers; short-lived objects created in a tight loop; collections, listeners or caches that only grow. | Memory that rises over time; frequent or long garbage-collection pauses; out-of-memory crashes. |
-| P6 | **Data structure and access** | The structure does not fit how the data is used. | A list used for membership tests; a missing database index for a frequent filter; scattered memory access in a tight loop; a full scan where a key lookup would do. | Slow lookups that grow with size; slow queries on growing tables. |
-| P7 | **Payload size** | More data moves than the consumer uses. | Fetching all columns or fields; no pagination or limit; large serialized messages; uncompressed transfers; large client bundles. | Slow transfers; high bandwidth; slow first load; high serialization CPU. |
-| P8 | **Startup and loading** | Work done up front that could be done later or never. | Eager initialization of everything at start; large imports for rarely used features; warm-up done on every start instead of once. | Slow start, cold start or first request; slow tests. |
-| P9 | **Caching faults** | A cache is missing, ineffective or harmful. | No cache for expensive, stable, repeated results; a key that rarely repeats; invalidation that clears too much; no size limit; many callers rebuilding the same expired entry at once (stampede). | Repeated expensive work; low hit rate; memory growth; load spikes when entries expire. |
-| P10 | **Abstraction overhead** | The cost of a boundary or layer itself. | A mapping chain that copies data between near-identical types per call; dynamic dispatch, reflection or proxies in a tight loop; a fine-grained interface that forces many calls per task; serialization between parts that run in one process. | CPU spent in glue code; deep, repeated stacks in profiles; costs that appear in every layer. |
+## Step 2: Follow the time
 
-### Severity
+Take each complaint first, then each stated target, also the ones that nobody mentioned. For a change, take the targets it can touch. Follow each one from the place where someone notices it to its end, through every layer.
 
-Severity follows from **impact × frequency × growth**:
+1. **Run the whole path** if that is safe and local, at the real size and at one other size. If twice the data takes clearly more than twice the time, find out why. Repeat the run. For a job that takes hours, run a part and multiply. Count calls, queries, rows and bytes as well as time, because counts do not change on a busy machine.
+2. **Profile it.** Run the path under the platform's usual profiler, after a real start with full data, and explain each of the top entries. A profile shows costs that nobody would guess from the code.
+3. **Make the parts add up.** Split the time over the causes you found. If they explain only part of it, there is another cause: keep looking. The first cause you find is often not the main one. Do not blame the disk, the network or a busy machine without measuring that part.
+4. **Ask, do not assume,** that an index or a cache works: get the query plan and the hit count.
+5. **Walk the busy paths line by line,** the largest first. At each loop and each call ask: how often does it run, what does it search, copy or wait for, how large is that with full data, and does anyone use the result? Open the call. If it goes into a library, know what it costs with these sizes.
 
-- **Impact** — the cost of one occurrence: time, memory, calls or bytes.
-- **Frequency** — how often it runs: per process, per request, per item, per frame.
-- **Growth** — how the cost scales with input or load: constant, linear, or worse. Growth counts only when the input can really be large. If code caps the input small (for example a list capped at 10 items), treat the growth as constant and cite the cap.
+Call a target met only after you ran its path with full data and in the state it is really in, for example after a restart or in the busiest hour.
 
-| Severity | Rule of thumb |
+If you cannot run it, work out the counts from the code and the numbers, and call the result an estimate.
+
+## Step 3: Look where reviews stop too early
+
+Go through all six. For each one, list every such place first, then judge them by size.
+
+1. **Cost behind a harmless name.** A property, a small helper, a comparison or a log line that runs a query, reads a file or scans a list two layers down. Open every call inside a loop or a busy path.
+2. **Savings that do not save.** An index that cannot be used, because of a function on the column or two different types. A cache whose key never repeats. A map or a set that is slow with the real keys or sizes. Shared or grouped work that is split again by one value that differs for each user.
+3. **Added, never removed.** For each list, map, cache, listener, timer and file that grows: who removes the entry, and does that happen on every way out (done, cancelled, failed, never finished)? The other way round, for each thing that ends, such as a session, a job or a screen: find every place where it was registered, and check that it leaves each one. Work out the growth for each day.
+4. **Text patterns.** Search for every regular expression in scope, in small helpers and imports too. They look harmless, so do not judge them by eye: run each one that reads outside text on a long text that almost matches, at two lengths: long runs of spaces, cut-off lines, many repeated parts.
+5. **One wait that stops everybody.** Slow or blocking work on the only thread. A lock or a transaction held during a network call. One client, pool or queue for urgent and unimportant work, where a limit or a pause on one holds up the other. A limited number of slots or connections, kept by work that only waits, perhaps for a person.
+6. **Rare moments with a lot of work.** Start, midnight, reconnect, catching up, the largest customer, the oldest record. How long does everything else wait? Does the largest real case finish inside each fixed time limit?
+
+## Step 4: Rate and order
+
+Give each finding one severity, by what happens at the real or expected size:
+
+| Severity | Use it when |
 |---|---|
-| **Critical** | On a hot path, it already breaks a stated target or causes failures (timeouts, out-of-memory, outages), or its growth is worse than linear on input that can be large. |
-| **High** | On a hot path, it costs a clear share of the total (as a rule of thumb, 20% or more of the time or memory), or it grows linearly in round trips or memory with an input that can be large. |
-| **Medium** | On a hot path with a small share; or a flaw that will become high at an expected, stated scale. |
-| **Low** | Off the hot path, or a small constant cost. |
+| **Critical** | In normal use, at least once a day, the service stops, freezes for seconds or runs out of memory |
+| **High** | A stated target is missed because of this, alone or together with others; something grows until it reaches a limit; the service can stop in a rare moment; it causes a complaint you were given; or it clearly slows a busy entry point or most of the busy paths, and no stated target covers them |
+| **Medium** | Every target holds, but it takes a clear part of the room that is left; it will hurt at the growth you expect; or it clearly slows a path that runs every day, but no busy entry point and not most of the busy paths |
+| **Low** | It is real, but small at every size you expect, or on a path that rarely runs and holds nothing else up |
 
-You may adjust by **one level at most**; say why when you do. **Raise** it when it also loads a shared resource (a database, a remote service), so one caller slows others. **Lower** it when only rare input or an unusual configuration triggers it. Never raise an off-hot-path flaw above low.
+When several findings together miss one target, each one that takes a tenth of the limit or more is high, even if the target would hold once the others are fixed.
 
-Within one severity, rank by share of the total. Speeding up a part that takes a fraction `f` of the time by a factor `s` saves at most `f × (1 − 1/s)` of the total. A 10× speed-up on 5% of the time saves at most 4.5%.
+Rate by what depends on it in the code. Find every caller, follow each one to the request, job or event that starts it, add what waits behind it on the same thread, lock or pool, and count how often those paths run. One caller in the busiest loop outweighs thirty that run once at start. Take the numbers from the project and from what you were given. If only a guess of yours makes a finding critical or high, rate it without the guess, and say at which load it would rise.
 
----
+A busy entry point needs no visit numbers. Follow its imports and calls to the slow code, and count only what its user or caller waits for. An option that the user did not choose is rated like any other path.
 
-## Evidence
+Run the check before you rate something critical or high that you only suspect. If you cannot, write "suspected" next to the severity.
 
-Grade every finding:
+Then put them in order:
 
-- **Measured** — you profiled or benchmarked it locally, or read existing metrics, traces or profiles, and saw the cost.
-- **Strong** — you read the code from the entry point to the culprit, worked out its cost (for example "one query per item, no batching"), and know the input size or frequency from code, config, data or the user.
-- **Weak** — you read the culprit but not the path, or the input size is unknown; or the item comes from a pattern match or another tool's claim.
-- **Guess** — no supporting observation. Say what would confirm it.
+1. **First:** critical and high. Start with the complaints you were given, the worst one at the front, each with every fix it needs. Then anything that can stop the whole service, even if it is rare, and what else hurts people today. Within one severity, the one that slows the most calls goes first.
+2. **Then:** medium. Say at what size it breaks.
+3. **Can wait:** low, each with the size or the moment that makes it worth doing.
 
-| Evidence | Allowed status |
-|---|---|
-| Measured, strong | flaw, at any severity |
-| Weak | flaw at medium or low only; otherwise suspected |
-| Guess | suspected only |
+For the top items, make the fix in your copy and measure the whole path again when that is quick. Say whether the fixes together reach the target. If you did not try it, call the gain an estimate, and never promise that one fix solves a complaint whose time you have not fully explained.
 
-Before you report, re-check every critical and high flaw. If it rests on weak evidence, read the path, find the input size or measure it. If you cannot, mark it *suspected* (medium at most) with the check that would settle it. If a later observation contradicts a finding, change or drop it. Never keep both versions.
+**For a change,** critical and high findings block the merge. Rate problems that are older than the change in the same way, but mark them as older, and don't let them block it. Old code that the change now runs more often, or with more data, is the change's problem.
 
----
+If you tell the owner to watch for a sign, such as a log line or a metric, check that the code would really show it.
 
-## Design tension
+## Step 5: Report
 
-For every finding, record its **boundary relation**:
+Answer in the chat unless a file was asked for. Keep it short: the reader's time is part of the cost.
 
-| Relation | Meaning | Fix direction |
-|---|---|---|
-| **Independent** | The flaw sits inside one unit and has nothing to do with its boundaries. | Fix it inside the unit. Coupling and cohesion do not change. |
-| **Boundary-caused** | The flaw comes from how units are split or connected (P3 and P10 often are). | Change the **shape** of the boundary, not its existence (see the list below). |
-| **Fix crosses a boundary** | The obvious fix would merge units, share mutable state, or reach into another unit's internals. | Prefer a fix that keeps the boundary. If none is good enough, state the trade-off and let the reader choose. |
+- **Answer:** in two or three sentences, what is wrong, what to fix first, and whether it will hold at the expected size. For a change, whether it can merge.
+- **Targets,** if there are any: one line each. Is it met today, will it be met at the expected size, and how do you know?
+- **Findings,** in the order of step 4, one short block each: the severity, the symptom, what depends on it (the callers and paths, and how often they run) and the size, `file:line` and what it does, how you know with the numbers, the fix with its effort and risk.
+- **Fine as it is:** what looks slow and is not, one line each with the reason. This saves the next reviewer from "fixing" it.
+- **Checked:** one line for each of the six places in step 3, with what you searched and what you found.
+- **Bugs seen on the way,** if any: one line each. You were not asked to hunt for them.
+- **Limits:** what you did not read or run, the sizes you assumed, and which entry points you counted as busy if nobody named them.
 
-Fixes that keep boundaries, in order of preference:
+Use plain words. Apart from the severity, no type codes, scores or glossary unless the caller asks for them.
 
-1. **Fix inside the owner.** Change the algorithm, structure or query inside the unit that owns the work. Callers do not change.
-2. **Widen the contract, keep the owner.** Add a batch or bulk method (`getMany(ids)` beside `get(id)`), a field selection, or pagination to the existing interface. This keeps data coupling and cuts round trips.
-3. **Cache behind the owner.** Put a cache inside the unit that owns the data, with one owner for writes and invalidation. That is encapsulated module state, not shared global state.
-4. **Move the work to the data.** Move a filter, join or aggregate into the unit (or the database) that already holds the data, instead of moving the data to the work.
-5. **Remove a layer that does no work.** A pass-through layer or mapping chain that adds cost and no value is also over-engineering. Removing it helps both goals.
+## Only if asked: how many people use it
 
-Fixes that cost modularity: inlining another unit's logic, sharing a mutable structure between units, bypassing an owner to read its storage directly, or merging units. Recommend one only when the finding is critical or high, **measured**, and no fix above is enough. Then state the coupling or cohesion type it creates (for example "this adds common coupling: two units would write the same state", using the terms of the `/coupling-cohesion-review` skill) and what it would cost to maintain.
+Don't look for this by yourself: it leads away from the code. If the user asks, finish the review first. Then search as a separate task, in a subagent if you have one, for the top findings only. Use the project's documents, usage metrics, access logs or code search, read-only and only where you already have access. Add one line to each finding: the total (never names), its source and date, or "not found". The severity stays. If the number would change what to fix first, say so and let the user decide.
 
-The reverse also holds. When the reviewed code is a refactor done for modularity, check whether it added a flaw on a hot path: new round trips across a new boundary, new copies between layers, or indirection in a tight loop. Rate such costs with the Severity table like any other flaw. Off the hot path they are low at most, so say so and keep the refactor.
-
----
-
-## Procedure
-
-### Step 1 — Scope, goal and scale
-
-1. Get the **scope** from the request: a file, a function, a diff, a feature or a whole repo.
-2. Get the **goal**: the symptom the user reports ("the export is slow") or a general review. A reported symptom comes first: trace it to its culprits before anything else.
-3. Find the **scale and targets**: expected input sizes, request rates, data growth, and any stated budget (latency, memory, start time). Look in docs, config, tests, fixtures, limits in code and existing monitoring. If none is stated, ask the user, or state your assumption in "Limits".
-4. Read the repo's docs for performance notes, known limits, and deliberate trade-offs.
-
-### Step 2 — Find the hot paths
-
-1. List the **entry points** in scope: request handlers, jobs, consumers, CLI commands, render functions, loops that run per frame or per message.
-2. For each, estimate **frequency** (per request, per item, once at start) and **input size**.
-3. If a profile, trace or metrics already exist, use them first. They are the strongest guide to where time goes.
-4. If the code can run locally with safe sample input, profile it with the platform's standard profiler (Step 5). Otherwise rank by reading.
-
-Rank the code to read in this order: code inside loops over large or growing input; code that does I/O; code on every request or frame; code that recently changed in the area of a reported symptom.
-
-### Step 3 — Inspect for flaws
-
-For each hot path, walk the code and check every type, P1–P10. Ask at each loop, call and allocation:
-
-1. **How many times does this run** for one entry-point call, as a function of input size? (P1, P2, P3)
-2. **Does it wait**, and on what? Could the wait overlap with other work, or move off a critical thread? (P3, P4)
-3. **What does it allocate or copy**, and is it released? (P5)
-4. **Does the structure fit the access pattern?** Lookups, scans, indexes. (P6)
-5. **How much data crosses each boundary**, and how much of it is used? (P7, P10)
-6. **What runs before the first useful result?** (P8)
-7. **Is the same expensive result computed again**, and is any cache bounded and correctly invalidated? (P2, P9)
-
-Look through layers. An innocent-looking call (`getUser()`, a property access, an ORM relation, a framework hook) can hide a query, a lock or a copy. Open the callee before deciding.
-
-### Step 4 — Write the symptom and the culprit
-
-For each flaw:
-
-1. **Symptom** — what an observer sees, at what scale: "The list page takes about 3 s with 500 items and gets slower as items grow."
-2. **Culprit** — `file:line`, the mechanism, and the trigger: "`loader.js:42` calls `fetchDetail()` once per item inside the loop, so 500 items make 501 queries."
-3. **Chain** — when the symptom and the culprit are far apart, list the steps between them: entry point → caller → culprit.
-
-One root cause is one finding, even if it appears on several lines. List the other places in `also_at`. If several culprits produce one symptom, list each as its own finding and link them through `related`, ranked by share.
-
-### Step 5 — Measure and confirm
-
-For every critical and high flaw, and for others when it is cheap, measure when the code can run locally with safe sample input (Step 2). When it cannot, keep the grade the reading supports, and name the missing measurement in "Limits".
-
-1. Build the smallest local reproduction: a micro-benchmark, a profile of one entry point, or a query count. Keep it outside the reviewed repo (hard rules 1 and 2).
-2. Measure fairly:
-   - Use realistic input sizes, and at least two sizes to see growth (for example 100 and 10,000 items).
-   - Warm up first in runtimes that compile or cache at run time.
-   - Repeat, and report the median and the spread (or p95/p99 for latency), not a single run.
-   - Change one thing at a time. Compare against the current code, not against an ideal.
-   - Count operations (queries, calls, allocations) as well as time. Counts are stable across machines; times are not.
-3. Record the command and the observed numbers.
-4. If the result differs from your expectation, re-rate, re-type or drop the finding.
-
-### Step 6 — Rank and plan fixes
-
-1. Sort findings by severity, then by share of the total cost.
-2. For each critical, high and medium flaw, give the **cheapest fix that removes most of the cost**, with its cost (small / medium / large), its risk, and the expected gain. Use measured numbers when you have them; otherwise say "estimated". A low flaw gets a one-line hint, or none.
-3. Fill in the boundary relation, and choose the fix by the rules in "Design tension".
-
-### Step 7 — Over-optimization check
-
-Speed is a means, not a goal. Check your fixes, and any existing optimizations in the code, for these signs:
-
-- **Off the hot path** — an optimization of code that runs rarely or takes a small share.
-- **Complexity for little gain** — a hand-rolled structure, manual pooling or a hand-tuned loop that saves little and is hard to read or test.
-- **Unbounded or unowned cache** — a cache added for speed with no size limit, no clear owner or no invalidation rule. It trades a P2 flaw for a P5 or P9 flaw.
-- **Concurrency without need** — parallel or asynchronous code added where the work is small, which adds ordering bugs for no gain.
-- **Modularity spent for speed** — an existing shortcut (shared state, inlined logic, a bypassed owner) that no measurement justifies.
-
-Revise your own fixes that show these signs. Mark only existing code **⚠ over-optimized**, and recommend the simpler shape. When simplicity and a small speed-up conflict, simplicity wins.
-
----
-
-## Report
-
-Default to the chat. Write a file (Markdown or HTML) only when asked. Write in plain words: answer first, short active sentences, one term per idea, each technical term defined the first time it appears. Do not add headings or phrases about how the report is written.
-
-Structure:
-
-1. **Answer** — two or three sentences: overall health, the worst flaw (symptom and culprit), and the one change that helps most.
-2. **Terms used** — one line each for symptom, culprit, hot path, the severities, the evidence grades and the boundary relations.
-3. **Hot paths** — the entry points reviewed, with frequency and input size.
-4. **Findings** — one table, critical first, then high, medium and low.
-5. **Suspected** — items you could not confirm, each with the check that would settle it.
-6. **Design tension** — the findings whose fix touches a boundary, and any modularity refactor that added cost on a hot path, with the trade-off in one line each.
-7. **⚠ Over-optimized** — from Step 7.
-8. **Limits** — what you reviewed and skipped, the scale you assumed, what you could not measure, and the one measurement that would change the ranking most.
-
-Finding table columns:
-
-| # | Severity | Type | Symptom | Culprit (`file:line`, mechanism, trigger) | Evidence | Boundary relation | Fix (cost, risk, expected gain) |
-|---|---|---|---|---|---|---|---|
-| F1 | High | P3 I/O round trips | The list page takes about 3 s at 500 items and grows with item count. | `loader.js:42` fetches details once per item in a loop: 500 items make 501 queries. | Measured — query count 501 at 500 items, 11 at 10. Not raised: the effect on other database users is not known (see "Limits") | Boundary-caused | Add `fetchDetails(ids)` to the detail service and call it once (small; low risk; about 500 fewer queries) |
-
-Put the chain, the `also_at` places and any `related` findings in the culprit cell when they exist.
-
-When the list feeds another tool or agent, also give it as JSON, one object per item:
-
-| Field | Needed for | Value |
-|---|---|---|
-| `id` | all | unique, e.g. `F1`, `S1`, `O1`; the same id as the table's `#` column (suspected and over-optimized items use their id in their own report section) |
-| `status` | all | `flaw`, `suspected` or `over-optimized` |
-| `location` | all | `file:line` or `file:start-end` |
-| `type` | flaw, suspected | `P1`–`P10` |
-| `severity` | flaw (optional for suspected) | `critical`, `high`, `medium`, `low` |
-| `symptom` | flaw, suspected | what an observer sees, at what scale |
-| `mechanism`, `trigger` | flaw, suspected | the culprit's mechanism and the input or load that triggers it |
-| `chain` | optional | entry point → caller → culprit |
-| `evidence` | all | `measured`, `strong`, `weak`, `guess` (see "Evidence") |
-| `measurement` | evidence `measured` | the command or source, and the numbers |
-| `boundary_relation` | flaw, over-optimized | `independent`, `boundary-caused`, `fix-crosses-boundary` |
-| `fix` | flaw (critical to medium), over-optimized | `change`, `cost`, `risk`, `gain` (mark the gain "estimated" when not measured) |
-| `to_confirm` | suspected | the check that would settle it |
-| `also_at`, `related`, `note` | optional | other places with the same cause; ids of findings that share a symptom; anything else |
+Read [references/background.md](references/background.md) only before you change this skill.

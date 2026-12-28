@@ -5,7 +5,7 @@ Read-only. Python 3.8+ standard library only.
 
 Input: a JSON file holding an array of items, or an object {"items": [...]}.
 Every item has a "status": "race", "suspected" or "dismissed". The fields
-each status needs are listed in the skill's SKILL.md, Step 9.
+each status needs are listed in references/scripts-and-json.md.
 
 Usage:
   python3 -I check_races.py LIST.json [--markdown]

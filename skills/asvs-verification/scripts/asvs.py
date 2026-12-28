@@ -2,18 +2,19 @@
 """Build an ASVS checklist and check a finished ASVS verification report.
 
 Python 3.8+ standard library only. Reads the official OWASP ASVS release file
-(the CSV or the ".flat.json" export). Writes nothing except the --out file.
+(the CSV or the ".flat.json" export). Writes nothing except the --out and --tables files.
 
 Usage:
   python3 -I asvs.py checklist STANDARD --level N [--chapter V1 ...] [--version X.Y.Z] [--out REPORT.json] [--quiet]
-  python3 -I asvs.py check REPORT.json --standard STANDARD [--markdown]
+  python3 -I asvs.py check REPORT.json --standard STANDARD [--tables TABLES.md]
 
 checklist  prints the requirements in scope (level N and below), grouped by
            chapter. With --out, it also writes a report skeleton with one item
            per requirement, each with verdict "todo". It never overwrites a file.
 check      checks a filled report against the same standard file. It prints one
-           FAIL line per problem and exits 1, or prints OK and exits 0. With
-           --markdown and no problems, it also prints the report tables.
+           FAIL line per problem and exits 1, or prints OK, the counts and the
+           result and exits 0. With --tables and no problems, it also writes the
+           full tables to a new Markdown file. It never overwrites a file.
 """
 import argparse
 import csv
@@ -34,6 +35,8 @@ NEEDS = {
 }
 LOCATION = re.compile(r'^[^\s:][^:]*:\d+(?:-\d+)?$')
 VERSION_IN_NAME = re.compile(r'(\d+\.\d+\.\d+)')
+# OWASP's moving "latest" build has the same file name as the release, but marks each changed text like this.
+PRE_RELEASE = re.compile(r'\[P:[A-Z]')
 SENSITIVE = [
     ('private key', re.compile(r'-----BEGIN [A-Z ]*PRIVATE KEY-----')),
     ('signed token', re.compile(r'\beyJ[\w-]{10,}\.[\w-]{10,}\.[\w-]{10,}')),
@@ -79,7 +82,7 @@ def sha256(path):
 
 
 def load_standard(path):
-    """Return the requirements as a list of dicts: chapter_id, chapter_name, req_id, level, description."""
+    """Return the requirements as a list of dicts: chapter_id, chapter_name, section, req_id, level, description."""
     try:
         with open(path, encoding='utf-8-sig') as fh:
             if path.lower().endswith('.json'):
@@ -99,7 +102,10 @@ def load_standard(path):
             level = int(r['L'])
         except ValueError:
             raise Error(f'{path}: row {n} has level {r["L"]!r}, expected 1, 2 or 3')
+        if PRE_RELEASE.search(r.get('req_description') or ''):
+            raise Error(f'{path}: row {n} carries a pre-release mark; use the file from a numbered release instead')
         out.append({'chapter_id': r['chapter_id'].strip(), 'chapter_name': (r.get('chapter_name') or '').strip(),
+                    'section': (r.get('section_name') or '').strip(),
                     'req_id': r['req_id'].strip(), 'level': level,
                     'description': (r.get('req_description') or '').strip()})
     return out
@@ -255,27 +261,42 @@ def cell(v):
     return str(v or '').replace('|', '\\|').replace('\n', ' ').strip()
 
 
+def summary(report):
+    """Return the count of each verdict and the result line that follows from them."""
+    level, chapters, items = report['level'], report.get('chapters') or [], report['items']
+    count = {v: sum(1 for i in items if i['verdict'] == v) for v in VERDICTS}
+    if count['fail']:
+        # One failed requirement settles it, even when only some chapters were checked.
+        lowest = min(i['level'] for i in items if i['verdict'] == 'fail')
+        result = f'does not meet level {level} ({count["fail"]} failed)'
+        if lowest < level:
+            result += f'; it does not meet level {lowest} either'
+        if chapters:
+            result += '; partial review, so other chapters may hold more'
+    elif chapters:
+        result = 'partial review: nothing failed in these chapters, which does not show that the level is met'
+    elif count['not-verified']:
+        result = f'level {level} not shown ({count["not-verified"]} not verified)'
+    else:
+        result = f'meets level {level} for the scope'
+    return count, result
+
+
 def markdown(report, reqs):
     version, level = report['asvs_version'], report['level']
     chapters = report.get('chapters') or []
-    names = {}
+    names, topics = {}, {}
     for r in reqs:
+        topics['V' + r['req_id'].lstrip('V')] = r['section']
         names.setdefault(r['chapter_id'], r['chapter_name'])
     items = report['items']
-    count = {v: sum(1 for i in items if i['verdict'] == v) for v in VERDICTS}
-    lines = [f'**Standard:** OWASP ASVS {version}, level {level}'
+    count, result = summary(report)
+    lines = ['**Confidential.** This can show open security gaps. Give it only to the people who fix them.', '',
+             f'**Standard:** OWASP ASVS {version}, level {level}'
              f'{", chapters " + ", ".join(chapters) if chapters else ", all chapters"}  ',
              f'**Scope:** {cell(report["scope"])}  ',
              f'**Requirements:** {len(items)} — {count["pass"]} pass, {count["fail"]} fail, '
              f'{count["not-applicable"]} not applicable, {count["not-verified"]} not verified  ']
-    if chapters:
-        result = 'partial review: no level claim is possible for part of the standard'
-    elif count['fail']:
-        result = f'does not meet level {level} ({count["fail"]} failed)'
-    elif count['not-verified']:
-        result = f'level {level} not shown ({count["not-verified"]} not verified)'
-    else:
-        result = f'meets level {level} for the scope above'
     lines += [f'**Result:** {result}', '']
 
     def order(i):
@@ -311,7 +332,7 @@ def markdown(report, reqs):
             continue
         lines += [header, '|' + '---|' * (header.count('|') - 1)]
         for i in group:
-            lines.append('| ' + ' | '.join([cite(version, i['id']), f'L{i["level"]}'] + cols(i)) + ' |')
+            lines.append('| ' + ' | '.join([f'{cite(version, i["id"])} {cell(topics.get(i["id"]))}'.strip(), f'L{i["level"]}'] + cols(i)) + ' |')
     lines += ['', f'Requirement IDs refer to OWASP ASVS {version} (CC BY-SA 4.0).']
     return '\n'.join(lines)
 
@@ -327,10 +348,16 @@ def cmd_check(a):
         for f in fails:
             print(f'FAIL {f}')
         return 1
+    count, result = summary(report)
+    if a.tables:
+        try:
+            with open(a.tables, 'x', encoding='utf-8') as fh:
+                fh.write(markdown(report, reqs) + '\n')
+        except OSError as e:
+            raise Error(f'cannot write {a.tables}: {e}')
     print('OK')
-    if a.markdown:
-        print()
-        print(markdown(report, reqs))
+    print(', '.join(f'{count[v]} {v}' for v in VERDICTS))
+    print(f'Result: {result}')
     return 0
 
 
@@ -344,10 +371,10 @@ def main(argv=None):
     c.add_argument('--version', help='ASVS version, when the file name does not hold it')
     c.add_argument('--out', help='write a report skeleton here (never overwrites)')
     c.add_argument('--quiet', action='store_true', help='print only the count, not the requirements')
-    k = sub.add_parser('check', help='check a filled report; optionally print it as Markdown')
+    k = sub.add_parser('check', help='check a filled report; optionally write its tables')
     k.add_argument('report')
     k.add_argument('--standard', required=True, help='the same release file the checklist was built from')
-    k.add_argument('--markdown', action='store_true')
+    k.add_argument('--tables', help='write the full tables to this new Markdown file (never overwrites)')
     a = ap.parse_args(argv)
     try:
         return cmd_checklist(a) if a.cmd == 'checklist' else cmd_check(a)

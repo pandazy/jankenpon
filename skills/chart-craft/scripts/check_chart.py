@@ -8,7 +8,7 @@ Standard library only. Read-only: it writes nothing except the --json file.
   python3 -I check_chart.py --palette "#0072B2,#D55E00,#009E73" [--bg COLOR ...]
 
 It checks what can be read from the file without a layout engine. Rule ids match
-the layer tables in SKILL.md:
+the tables in references/rules.md:
   H  honest encoding  H1 bar length against data-value, H3 symbol area, H4 3-D,
                       effects and squashed circles on marks, H5 decorative images,
                       H8 dual axes, H9 interval names and intervals drawn on bars
@@ -21,9 +21,10 @@ the layer tables in SKILL.md:
   A  access           A1 accessible name, A2 long description, A3 data table,
                       A5 reduced motion
   TAG                 no tagged data marks, so mark checks were skipped
+  CSS                 a color the script could not read, so its checks were skipped
 
 Mark-level checks need the chart to tag its data marks (data-series, class="mark",
-data-value, data-axis, data-role="interval"). The skill's SKILL.md lists the tags.
+data-value, data-axis, data-role="interval"). references/script.md lists the tags.
 
 Exit codes: 0 no FAIL (with --strict: no FAIL and no WARN), 1 otherwise, 2 bad input.
 """
@@ -338,40 +339,102 @@ def parse_declarations(text):
     for part in text.split(';'):
         if ':' in part:
             k, v = part.split(':', 1)
-            out[k.strip().lower()] = v.replace('!important', '').strip()
+            k = k.strip()
+            out[k if k.startswith('--') else k.lower()] = v.replace('!important', '').strip()
     return out
 
 
+def parse_selector(sel):
+    """[(combinator, tag, parts)] from the outermost element to the styled one, or None.
+
+    Reads tag, .class, #id, :root and their compounds, joined by a space or by '>'.
+    """
+    steps, comb = [], ''
+    for word in sel.replace('>', ' > ').split():
+        if word == '>':
+            if comb or not steps:
+                return None
+            comb = '>'
+            continue
+        m = re.fullmatch(r'(:root|[a-zA-Z][\w-]*)?((?:[.#][\w-]+)*)', word)
+        if not m:
+            return None
+        steps.append((comb, (m.group(1) or '').lower(), re.findall(r'([.#])([\w-]+)', m.group(2))))
+        comb = ''
+    return None if comb else steps
+
+
 def parse_sheet(css):
-    """Simple rules only: tag, .class, #id and their compounds. Media blocks are dropped."""
+    """[(specificity, order, selector steps, declarations)], weakest first.
+
+    Rules with a selector parse_selector cannot read are left out. So are @media and
+    @container blocks, because whether they apply depends on the screen.
+    """
     css = re.sub(r'/\*.*?\*/', '', css, flags=re.S).replace('<![CDATA[', '').replace(']]>', '')
-    css = re.sub(r'@media[^{]*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}', '', css)
-    rules, order = [], 0
+    css = re.sub(r'@(?:media|container)\b[^{]*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}', '', css)
+    rules = []
     for sel_text, body in re.findall(r'([^{}]+)\{([^{}]*)\}', css):
         decl = parse_declarations(body)
         for sel in sel_text.split(','):
-            sel = sel.strip()
-            m = re.fullmatch(r'([a-zA-Z][\w-]*)?((?:[.#][\w-]+)*)', sel)
-            if not sel or not m:
+            steps = parse_selector(sel)
+            if not steps:
                 continue
-            tag = (m.group(1) or '').lower()
-            parts = re.findall(r'([.#])([\w-]+)', m.group(2))
-            spec = (1 if tag else 0) + sum(100 if p == '#' else 10 for p, _ in parts)
-            rules.append((spec, order, tag, parts, decl))
-            order += 1
+            spec = sum((10 if tag == ':root' else 1 if tag else 0) + sum(100 if k == '#' else 10 for k, _ in parts)
+                       for _, tag, parts in steps)
+            rules.append((spec, len(rules), steps, decl))
     rules.sort(key=lambda r: (r[0], r[1]))
     return rules
 
 
-def _matches(node, tag, parts):
-    if tag and node.tag != tag:
-        return False
-    for kind, name in parts:
-        if kind == '#' and node.attrs.get('id') != name:
-            return False
-        if kind == '.' and name not in node.classes():
-            return False
-    return True
+def resolve(value, lookup):
+    """The value with each var() replaced, or None when a variable has no value and no fallback."""
+    m = re.search(r'(?<![\w-])var\(', value)
+    if not m:
+        return value
+    depth, end = 1, m.end()
+    while end < len(value) and depth:
+        depth += {'(': 1, ')': -1}.get(value[end], 0)
+        end += 1
+    if depth:
+        return None
+    name, comma, fallback = value[m.end():end - 1].partition(',')
+    found = lookup(name.strip())
+    if found is None and comma:
+        found = resolve(fallback.strip(), lookup)
+    return None if found is None else resolve(value[:m.start()] + found + value[end:], lookup)
+
+
+def custom_properties(decl, inherited):
+    """The CSS variables an element sees: its own (--name) over the inherited ones."""
+    own = {k: v for k, v in decl.items() if k.startswith('--')}
+    if not own:
+        return inherited
+    values, started = dict(inherited), set()
+
+    def lookup(name):
+        if name in own and name not in started:
+            started.add(name)
+            values[name] = None  # stays None while it is being resolved, which ends a cycle
+            values[name] = resolve(own[name], lookup)
+        return values.get(name)
+
+    for name in own:
+        lookup(name)
+    return values
+
+
+def expand_font(d):
+    """Add the size and weight set through the `font` shorthand."""
+    if 'font' in d and 'font-size' not in d:
+        m = re.search(r'(?:^|\s)(\d*\.?\d+(?:px|pt|em|rem|%)|xx-small|x-small|small|medium|large|x-large|xx-large)'
+                      r'(?:/\S+)?\s', d['font'] + ' ')
+        if m:
+            d['font-size'] = m.group(1)
+    if 'font' in d and 'font-weight' not in d:
+        m = re.search(r'(?:^|\s)(bold|bolder|lighter|[1-9]00)(?=\s)', d['font'] + ' ')
+        if m:
+            d['font-weight'] = m.group(1)
+    return d
 
 
 def font_px(value, parent):
@@ -403,22 +466,36 @@ class Styles:
         sheet = ' '.join(n.text for n in root.walk() if n.tag == 'style')
         self.rules = parse_sheet(sheet)
         self.cache = {}
+        pages = [n for n in root.children if n.tag == 'html'] or root.children
+        self.top = pages[0] if len(pages) == 1 else root  # what :root means
+
+    def _matches(self, node, steps):
+        comb, tag, parts = steps[-1]
+        if tag == ':root':
+            if node is not self.top:
+                return False
+        elif tag and node.tag != tag:
+            return False
+        for kind, name in parts:
+            if kind == '#' and node.attrs.get('id') != name:
+                return False
+            if kind == '.' and name not in node.classes():
+                return False
+        if len(steps) == 1:
+            return True
+        node = node.parent
+        while node is not None:
+            if self._matches(node, steps[:-1]):
+                return True
+            node = None if comb == '>' else node.parent
+        return False
 
     def declared(self, node):
         d = {k: node.attrs[k] for k in PROPS if k in node.attrs}
-        for _, _, tag, parts, decl in self.rules:
-            if _matches(node, tag, parts):
+        for _, _, steps, decl in self.rules:
+            if self._matches(node, steps):
                 d.update(decl)
         d.update(parse_declarations(node.attrs.get('style', '')))
-        if 'font' in d and 'font-size' not in d:
-            m = re.search(r'(?:^|\s)(\d*\.?\d+(?:px|pt|em|rem|%)|xx-small|x-small|small|medium|large|x-large|xx-large)'
-                          r'(?:/\S+)?\s', d['font'] + ' ')
-            if m:
-                d['font-size'] = m.group(1)
-        if 'font' in d and 'font-weight' not in d:
-            m = re.search(r'(?:^|\s)(bold|bolder|lighter|[1-9]00)(?=\s)', d['font'] + ' ')
-            if m:
-                d['font-weight'] = m.group(1)
         return d
 
     def of(self, node):
@@ -435,11 +512,19 @@ class Styles:
         if node.parent is None:
             parent = {'fill': 'black', 'stroke': 'none', 'font-size': 16.0, 'font-weight': '400',
                       'stroke-dasharray': 'none', 'fill-opacity': '1', 'stroke-opacity': '1',
-                      'color': 'black', 'visibility': 'visible', 'opacity': 1.0, 'display': 'inline'}
+                      'color': 'black', 'visibility': 'visible', 'opacity': 1.0, 'display': 'inline',
+                      'variables': {}}
         else:
             parent = self.of(node.parent)
         d = self.declared(node)
+        variables = custom_properties(d, parent['variables'])
+        for k, v in d.items():
+            value = resolve(v, variables.get)
+            if value is not None:  # an unknown variable stays as written, so check_colors can report it
+                d[k] = value
+        expand_font(d)
         c = {k: parent[k] for k in INHERITED}
+        c['variables'] = variables
         for k in INHERITED:
             if k in d and d[k] != 'inherit':
                 c[k] = font_px(d[k], parent['font-size']) if k == 'font-size' else d[k]
@@ -593,6 +678,7 @@ class Chart:
 
     # -- checks
     def run(self, rep):
+        self.check_colors(rep)
         self.check_access(rep)
         self.check_text(rep)
         self.check_axes(rep)
@@ -600,6 +686,20 @@ class Chart:
         self.check_scales(rep)
         self.check_honesty(rep)
         self.check_source(rep)
+
+    def check_colors(self, rep):
+        """Say which colors the checks below had to skip."""
+        unknown = {}
+        for n in self.nodes:
+            if n.tag in SHAPES or n.tag in TEXT:
+                for prop in ('fill', 'stroke'):
+                    v = self.styles.of(n)[prop].strip()
+                    if parse_color(v) is None and not re.match(r'url\(|context-|currentcolor$', v, re.I):
+                        unknown.setdefault(v, n)
+        if unknown:
+            names = ', '.join(list(unknown)[:3]) + (', …' if len(unknown) > 3 else '')
+            rep.add('WARN', 'CSS', f'{len(unknown)} color(s) could not be read, so their contrast and color '
+                    f'difference were not checked: {names}', next(iter(unknown.values())))
 
     def check_access(self, rep):
         svg, a = self.svg, self.svg.attrs

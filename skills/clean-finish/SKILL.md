@@ -1,80 +1,24 @@
 ---
 name: clean-finish
-description: "Keep an agent's own work bounded when nothing outside will stop it: every wait or poll has an end (a timeout, a deadline or a retry count); before the final answer or handoff, stop every background shell, subagent and long-lived process you started and no longer need, and name any you leave running on purpose, with the reason and how to stop it; never wait on input that cannot come; say what you are waiting on. Ends with a short checklist to run before you hand off. Use in every agent session, and always when the runner has no job timeout (a chat bridge, a scheduler, a long-running headless session) or when you start background work, servers, watchers or subagents."
-version: 1.0.0
+description: "Keep an agent's own background work under control when nothing outside will stop it: every wait has an end, everything you started is stopped before you hand off, whatever stays on purpose is named with a safe stop command, and nothing waits for input that cannot come. Use when you start background work, a server, a watcher or subagents, when you wait for or poll something slow, and when nobody is there to answer or no timer ends the job (a chat bridge, a scheduler, a headless session). Not needed for a question or a few quick commands."
+version: 2.0.0
 tags: [agents, background-tasks, timeouts, processes, cleanup, handoff]
 ---
 
 # Clean Finish
 
-## Overview
+Some runners, such as a chat bridge or a scheduler, never stop a job on a timer. Then nothing outside ends a hung wait or a forgotten process, so you must do it yourself.
 
-Some runners never stop a job on a timer. A headless session driven from a chat bridge is one example. Then nothing outside will end a hung wait or a process you forgot. You must do it yourself.
+1. **Every wait has an end.** Use the tool's own limit (`curl --max-time 30`), put one around the command (`timeout 300 <command>`), or count the tries of a poll loop. When the limit runs out, say so and decide what to do next. Do not start the same wait again without a reason.
 
-## When to use
+2. **Stop what you started.** Before your final answer or handoff, look back over the shells, subagents, servers and watchers you started. Include commands that moved to the background by themselves, as Claude Code does with a command that runs past its timeout.
+   - Stop each one you no longer need, with the runtime's stop command (TaskStop in Claude Code) or `kill <pid>`.
+   - Stop only what you started. Note the task ID or pid when you start it. Never find or stop a process by its name (`pgrep`, `pkill`, `killall`), because someone else may run the same program.
+   - Leave the work of other people and other agents alone. If it is in your way, for example on a port you need, find out what it is and whose (its working folder, what it answers), work around it, and tell the owner. Do not assume that it is yours or the owner's.
+   - Check that the processes it started are gone too. Stopping a dev script can leave its server running.
 
-- In every session, before your final answer or handoff.
-- When you start a wait, a poll, a background shell, a subagent, a dev server or a watcher.
+3. **Long-lived processes end with the task.** Keep a server or a watcher only if the owner asked for it. For anything you leave running on purpose, say what it is, why, where it runs (port or pid) and how to stop it. Give a shell command that stops only your processes, including the ones they started. On Linux, start it with `setsid`, and `kill -- -<pid>` stops the whole group. Before you hand that command over, check that the pid is yours, by its port or its working folder (`readlink /proc/<pid>/cwd`).
 
-## Rules
+4. **Never wait on input that cannot come.** Use the non-interactive flag (`--yes`, `--no-input`, `git commit -m`), or give the input. A subagent has no user to ask, so it returns its question to you. If only a person can answer, ask them.
 
-### 1. Every wait has an end
-
-Give each wait or poll a limit: a timeout, a deadline or a retry count.
-
-- Use the tool's own limit when it has one. Examples: `kubectl wait --for=condition=ready pod/web --timeout=5m`, `curl --max-time 30`.
-- A command with no limit of its own gets one from outside: `timeout 300 <command>`. (On macOS, install coreutils and use `gtimeout`.)
-- A poll loop counts its tries and stops after the last one.
-- When the limit runs out, say so and decide what to do next. Do not start the same wait again without a reason.
-
-### 2. Stop what you started
-
-Before your final answer or handoff, look back over the background work you started: shells, subagents, servers, watchers.
-
-- Count commands that went to the background by themselves. In Claude Code, a command that runs past its timeout moves to the background and keeps running.
-- Stop each one you no longer need. In Claude Code, find its task ID in the Bash or Agent result. Stop it with TaskStop (older versions call it KillShell or KillBash). Elsewhere, use the runtime's own stop command, or `kill <pid>` for a process you started.
-- Stop only what you started. Do not stop the work of other people or other agents.
-- If you leave one running on purpose, name it in your answer and say why.
-
-### 3. Long-lived processes end with the task
-
-A dev server or a watcher stops when the task ends.
-
-- Keep it only if the owner asked you to keep it.
-- If you keep it, say what it is, where it runs (port or pid) and how to stop it.
-
-### 4. Never wait on input that cannot come
-
-- Do not run a command that asks a question in a shell that cannot answer. Use its non-interactive flag (for example `--yes`, `-y` or `--no-input`), or give it the input.
-- A subagent has no user to ask. Give it everything it needs in its brief. If it must ask, it returns the question to you instead.
-- If only a person can give the input, ask them and say what you need.
-
-### 5. Say what you wait on
-
-When you wait, say what you wait on and for how long. Example: "Waiting for the build, up to 10 minutes."
-
-## Before you hand off
-
-- [ ] Every wait I started has ended, or has a limit.
-- [ ] I stopped every shell, subagent and process I started and no longer need.
-- [ ] My answer names anything I left running, why, and how to stop it.
-- [ ] Nothing I started is waiting for input.
-
-## Examples
-
-**Good.** "The tests passed. I stopped the dev server on port 5173 and the log watcher. Nothing I started is still running."
-
-**Good.** "I left the dev server running on port 5173, because you asked to try the page. Stop it with `kill 48211`."
-
-**Bad.** The agent starts `npm run dev` in the background, reports "done", and the server runs for days.
-
-**Bad.** The agent runs `git commit` with no `-m` in a shell with no terminal. Git opens an editor, and the command can wait forever.
-
-## Troubleshooting
-
-| Problem | What to do |
-|---|---|
-| A command hangs and has no timeout flag | Wrap it: `timeout 300 <command>`. |
-| You don't know if a background task is still running | Look up its task ID or pid in your earlier tool results. Then check it: `ps -p <pid>`, or read its output file. |
-| A process will not stop | Send `kill <pid>`. If it is still there after a few seconds, check it is still yours with `ps -p <pid> -o command=`, then send `kill -9 <pid>`. |
-| A task is still useful after you hand off | Keep it, and name it with the reason and how to stop it (rule 2). |
+5. **Say what you wait on, and for how long.** "Waiting for the build, up to 10 minutes."
