@@ -1,7 +1,7 @@
 ---
 name: coupling-cohesion-review
 description: "Review how code is put together: what is tangled (coupling), what is scattered or in the wrong place (cohesion), and what has more structure than it needs. Works on a whole repo, a package or a change, in any language. Looks hardest where reviews usually stop too early (one rule kept in two places, facts spread over many files, hidden call orders and text formats, state with two owners, rules in the wiring, layers that carry nothing). Every finding names the wrong behaviour it already causes or the next change it makes harder, and gets the cheapest fix that removes the cause. Says what to fix first, what can wait and what to leave alone. Read-only. Optional stdlib Python scripts list signals in a large code base and check a report file. Use to assess design quality, modularity, coupling, cohesion, architecture health, dependency tangles or refactoring targets, for a last structure check of a change, or to answer 'is this over-engineered?'. Not for hunting bugs, races or slow code."
-version: 3.1.1
+version: 3.1.2
 tags: [architecture, design, coupling, cohesion, modularity, refactoring, code-review, dependencies, kiss, occams-razor, over-engineering]
 ---
 

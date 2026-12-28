@@ -207,3 +207,11 @@ The scores from 0 to 10 in `types-and-scripts.md` are this skill's own. Yourdon 
 ## 9. Version 3.1.1: one sentence made clear
 
 The time log section ended with "In a report file, leave them out." In tests of `/logic-gap-review`, which has the same sentence, a small model then left the two lines out of the chat as well, in six of six runs. The sentence now says to write both lines in the chat even when the report goes into a file. Two runs of `/logic-gap-review` with the new sentence wrote both lines. It was not tested in this skill. Nothing else changed.
+
+---
+
+## 10. Version 3.1.2: the history works through a symlink
+
+`signals.py` crashed while it read the change history, in two cases: the project was opened through a symlink, which is the default for temporary folders on macOS, or no commit touched a known file. Git now gives the paths relative to the opened folder (`git log --relative`), so the script no longer compares real paths with the path that the user gave. An empty history stays an empty list.
+
+Two other fixes were tried and dropped. Looking up the real path of every file mixed up a file and a symlink to it in the same project. Correcting only the path of the repository failed when the symlink pointed to a subfolder. There is a test for each case. All 49 tests pass with a normal temporary folder and with one behind a symlink. Nothing else changed.

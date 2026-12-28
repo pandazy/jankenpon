@@ -319,6 +319,42 @@ class History(TempTree):
         pairs = {(x['a'], x['b']): x['together'] for x in r['cochange_without_import']}
         self.assertEqual(pairs, {('a.py', 'b.py'): 3})
 
+    def test_history_through_a_symlink_and_without_matching_commits(self):
+        self.write({'real/a.py': 'x = 0\n'})
+        root, link = os.path.join(self.root, 'real'), os.path.join(self.root, 'link')
+        os.symlink(root, link)
+        self.root = root
+        self.git('init', '-q')
+        self.git('commit', '-qm', 'empty', '--allow-empty')
+        self.assertEqual(self.signals()['churn'], [])
+        self.git('add', '-A')
+        self.git('commit', '-qm', 'add a')
+        self.root = link
+        self.assertEqual(self.signals()['churn'], [{'file': 'a.py', 'commits': 1}])
+
+    def test_history_of_a_subfolder_through_a_symlink(self):
+        self.write({'real/pkg/a.py': 'x = 0\n', 'real/link/a.py': 'x = 0\n', 'real/other.py': 'x = 0\n'})
+        root, link = os.path.join(self.root, 'real'), os.path.join(self.root, 'link')
+        os.symlink(os.path.join(root, 'pkg'), link)
+        self.root = root
+        self.git('init', '-q')
+        self.git('add', '-A')
+        self.git('commit', '-qm', 'add all')
+        self.write({'link/a.py': 'x = 1\n'})  # a sibling folder with the name of the link does not count
+        self.git('commit', '-qam', 'change the sibling')
+        self.root = link
+        self.assertEqual(self.signals()['churn'], [{'file': 'a.py', 'commits': 1}])
+
+    def test_a_linked_file_keeps_its_own_history(self):
+        self.write({'a.py': 'x = 0\n', 'pkg/c.py': 'x = 0\n'})
+        os.symlink(os.path.join('..', 'a.py'), os.path.join(self.root, 'pkg', 'b.py'))
+        self.git('init', '-q')
+        self.git('add', '-A')
+        self.git('commit', '-qm', 'add all')
+        self.write({'a.py': 'x = 1\n'})
+        self.git('commit', '-qam', 'change a')
+        self.assertEqual({x['file']: x['commits'] for x in self.signals()['churn']}, {'a.py': 2, 'pkg/b.py': 1, 'pkg/c.py': 1})
+
     def test_large_commits_do_not_pair(self):
         self.write({f'f{i}.py': '' for i in range(5)})
         self.git('init', '-q')
