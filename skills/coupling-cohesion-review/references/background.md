@@ -2,6 +2,8 @@
 
 This note records where the skill came from, which ideas shaped it, and the choices made along the way. You don't need it to run the skill. Read it before you change the skill, so a change doesn't undo a decision that was made on purpose.
 
+**Sections 1 to 6 describe versions up to 2.1.2.** Version 3.0.0 (section 7) removed the types, scores and colors from the main file. They are now in `types-and-scripts.md`, with the script manual. Section 8 describes version 3.1.0 and says which outside sources have been read since.
+
 Built on 2026-11-09 in one working session. This note was written on 2026-11-23 from that session's record and from the two sessions that used it afterwards. Where the record doesn't say *why* something was chosen, the note says the reason is reconstructed.
 
 ---
@@ -23,7 +25,7 @@ The request asked for a skill that would:
 
 ## 2. Sources and what each one contributed
 
-Grades: **Read** means the source was opened during the building session. **Given** means the requester supplied it but it wasn't opened. **Not cited** means the idea matches classic literature that the session didn't name. Those attributions were added in this note, from memory, so check them before citing formally.
+Grades: **Read** means the source was opened during the building session. **Given** means the requester supplied it but it wasn't opened. **Not cited** means the idea matches classic literature that the session didn't name. Those attributions were added in this note, from memory. Section 8 has the later check against the originals, and corrects some of them.
 
 | Source | Grade | What it gave the skill |
 |---|---|---|
@@ -101,4 +103,107 @@ Ideas for later, none of them decided:
 
 - a worked example in `SKILL.md`;
 - an optional HTML report template;
-- re-checking the classic-literature attributions in section 2 against the original sources.
+- re-checking the classic-literature attributions in section 2 against the original sources (done for 3.1.0, section 8).
+
+---
+
+## 7. Version 3.0.0: shorter, and aimed at what reviews miss
+
+**Why.** Fresh agents reviewed three projects with and without version 2.1.2. A strong model did slightly better without the skill, for fewer tokens and words. A small model made fewer false claims with it, but its reviews were not better overall. The scorers said the score tables cost reading time. The rework cut the main file from about 4,150 to about 1,640 words.
+
+**What the test reviews taught:**
+
+| Seen in the reviews | What it became |
+|---|---|
+| Copied rules, facts spread over files, hidden call orders and text formats, state with two owners, rules in the wiring, needless layers: the problems that some reviews missed | The six places of step 2 |
+| The best reviews tied each fix to a coming change and said what can wait | Step 4 |
+| Behaviour called wrong although an existing test expects it | "When a document and a test disagree ... ask which one is right" |
+| A stopgap recommended first | Rule 4, "call it one, and recommend the real fix first" |
+| The first wording turned a review of a whole project into a bug hunt: 4 of 12 known structure problems in full, against 9 without the skill | The last lines of rule 2, the one-sentence job of each part at the start of step 2, and "Bugs seen on the way" |
+| A business rule missed in a helpers file, an untyped record shared by several files | Places 3 and 5 |
+
+No new research was done for this version.
+
+**Results.** Known problems described in full. "First" and "second" are the two wordings of 3.0.0 that were tested. Only large effects count, so never quote these as rates.
+
+| Target | Known | None | 2.1.2 | 3.0.0 | Wording | Blind order |
+|---|---|---|---|---|---|---|
+| Background service, strong model | 12 | 9 | 8 | 7, 5 | second | 3.0.0, 3.0.0, none, 2.1.2 |
+| Order service, strong model, two runs each | 10 | 10, 10 | 10, 9 | 9, 8 | first | none, none, 3.0.0, 3.0.0, 2.1.2, 2.1.2 |
+| Small change, strong model | 6 | 6 | 6 | 6 | first | none, 3.0.0, 2.1.2 |
+| Unseen change, strong model, two runs each | 12 | 6, 6 | 7, 6 | 6, 6 | second | none, 2.1.2, none, 3.0.0, then 3.0.0 and 2.1.2 in either order (two scorers) |
+| Background service, small model | 12 | 8 | 9 | 6 | second | 3.0.0, none, 2.1.2 |
+| Order service, small model | 10 | 8 | 6 | 9 | first | 3.0.0, none, 2.1.2 |
+| Small change, small model | 6 | 6 | 6 | 5 | first | 2.1.2, none, 3.0.0 |
+| Unseen change, small model | 12 | 4 | 3 | 4 | second | 3.0.0, none, 2.1.2 |
+
+- **Background service:** 3.0.0 ranked first there although it covered fewer known problems, because it found more real problems outside the key (10 and 11, against 6 without the skill and 4 with 2.1.2).
+- **Unseen change:** built by an agent that had not seen the skill, and reviewed after the text was frozen. All strong-model reviews found the same three blockers. The 3.0.0 ones also blocked the merge on one or two items that the key lets wait. No review mentioned the five older problems in the surrounding code.
+- **Cost against no skill,** summed over one average review per target. Strong model: 12% more tokens, 26% more time, 7% more words (2.1.2: 12%, 19%, 28%). Small model: 14% more tokens, 24% more time, 27% fewer words (2.1.2: 19%, 48%, 7% fewer).
+
+**Limits.**
+
+- The first three targets shaped the text, so their results may flatter 3.0.0. The unseen change is the fairer test. There 3.0.0 was clearly better on the small model only.
+- The order service and the small change were not run again with the second wording.
+- Untested: "and no document settles it" in step 4, added after a small-model review asked a question that the README answers.
+- The description was not tested for when it starts the skill.
+
+**Open.** On a strong model the skill is not proven better than no skill. It covers fewer known problems of a whole project and finds more live faults, which may or may not be what the caller wants.
+
+---
+
+## 8. Version 3.1.0: the sources read, and one gap closed
+
+**Why.** The old sources were cited from memory, so nobody knew whether version 3.0.0 had lost something by dropping them. On 2026-12-27 they were opened, and 2.1.2 and 3.0.0 reviewed the same new project.
+
+**What was read.**
+
+| Source | Read | What it says about this skill |
+|---|---|---|
+| Stevens, Myers, Constantine, "Structured design", 1974 | Most of it | The type scales are judgement, not measurement. The well-known list of six coupling types is not in this paper; it comes from Myers. |
+| Yourdon, Constantine, *Structured Design* | The coupling and cohesion chapters | Same: the order of the types is not measured, and the numbers should not be added or subtracted. |
+| Myers, *Composite/Structured Design*, 1978 | Search snippets only | Not a basis for any rule. |
+| Parnas, "On the criteria to be used in decomposing systems into modules", 1972 | In full | Give each decision that may change one home. |
+| Page-Jones on connascence, 1992 | In full | It has no scale of strength, degree and locality, although it is often cited for one. |
+| Martin, three articles on package principles | In full | Origin of the rule against dependency cycles. An argument, not a measurement. |
+| Metz, "The Wrong Abstraction", 2016 | In full | Shared code that gets a parameter for each new caller: put it back into the callers, then share what is really the same. |
+| Fowler, several short articles and one book chapter; Beck, a 2009 essay | In full | Passing a whole record is often right. A flag is fine when the caller only passes on a value it already holds, and wrong when the caller writes a constant. An event that the sender counts on is a hidden call. |
+| Ousterhout, *A Philosophy of Software Design*; Khononov, coupling.dev | The open parts only, not the books | Pieces that are understood only together belong together. |
+| Card, Page, McGarry, "Criteria for software modularization", 1985 | In full | Modules with one job had fewer faults, but the link was no longer significant once the programmer was taken into account. |
+| Gall and others, 1998 | In full | Files that change together can show a hidden link. |
+| Juergens and others, "Do Code Clones Matter?", 2009 | Most of it | 107 of 203 copies that had become different by accident were faults, but most differences were deliberate. |
+| Studies of smells, class metrics and cycles (about a dozen) | Parts or abstracts only | The link with faults comes partly or wholly from the size of the code. None shows that repairing structure lowers the number of faults. |
+
+The scores from 0 to 10 in `types-and-scripts.md` are this skill's own. Yourdon and Constantine offer numbers for cohesion, but different ones, and say that no data supports more than a ranking.
+
+**Old against short.** A new back-office project with 10 planted problems and 6 harmless look-alikes, two runs for each version and model.
+
+- Strong model: both versions found all 10. 3.0.0 found more real problems outside the key (8 and 8, against 4 and 6) in fewer words, and took the first two places in a blind order.
+- Small model: 7 and 6 in full with 3.0.0, 5 and 7 with 2.1.2. Both 2.1.2 reviews suggested a later split of two harmless pieces; no 3.0.0 review did.
+- None of the 13 ideas that 3.0.0 had dropped was worth restoring.
+
+**The gap.** A second new project, a small studio program with 4 planted problems and 5 traps, was built from what the sources warn about. The strong model had everything right with 3.0.0. The small model did not take apart a function whose four callers each pass their own flags (0 of 3 runs). One run even defended it with the skill's own words, "a flag that both callers understand".
+
+**What changed.**
+
+| Change | Reason | Small model, full or right advice |
+|---|---|---|
+| Place 6: a function whose callers each pass their own fixed flags | The gap above; Metz | 2 of 2, before 0 of 3 |
+| Place 6: one job cut into small pieces | The "and" test only pushes towards splitting; Ousterhout | 1 of 2, before 0 of 3 (weak) |
+| Place 3: an event with one listener whose work the sender counts on | Missed or half explained in the first project; Fowler | 1 of 2, before 0 of 2 |
+| "a flag that both callers understand" is now "a flag that passes on a choice somebody made" | The old words protected the wrong case; Fowler | - |
+| Step 2: "even when no result is wrong today: the next change pays for them" | The old words contradicted rule 2. The sentence itself must stay: it keeps a review of a whole project from turning into a bug hunt (section 7) | - |
+
+**What was tried and rejected.** A first draft was almost twice as long and put the new text into places 1 and 3 and the start of step 2. It closed the gap too (3 of 3), but both small-model reviews of the first project then missed a job split over eight tiny files, which all four earlier ones had found. So keep additions here short, and test them on a project they were not written for.
+
+**Checked for losses** with the final text: the strong model again found everything on both new projects (one run each) and left the traps alone; on the order service of section 7, two small-model runs did no worse than a fresh run with 3.0.0.
+
+**Limits.** One to three runs per case, so only large effects count. The reviews of the final text were compared with the keys by the person who wrote it, not blind. The studio program shaped the wording.
+
+**Open.** The small model still does not see that a short file holds two unrelated jobs, and calls the cut-up packing code harmless although it already gives a wrong result. On a strong model the new sentences change nothing.
+
+---
+
+## 9. Version 3.1.1: one sentence made clear
+
+The time log section ended with "In a report file, leave them out." In tests of `/logic-gap-review`, which has the same sentence, a small model then left the two lines out of the chat as well, in six of six runs. The sentence now says to write both lines in the chat even when the report goes into a file. Two runs of `/logic-gap-review` with the new sentence wrote both lines. It was not tested in this skill. Nothing else changed.

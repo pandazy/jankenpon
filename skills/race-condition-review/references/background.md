@@ -2,7 +2,9 @@
 
 This note records where the skill came from, which research shaped it, and the choices made along the way. You don't need it to run the skill. Read it before you change the skill, so a change doesn't undo a decision that was made on purpose.
 
-Built on 2026-11-23 in one working session, then tried on a synthetic sample and on one real code base.
+Built on 2026-11-23 in one working session, then tried on a synthetic sample and on one real code base. Rewritten as a short version on 2026-12-25 (section 7).
+
+Sections 2 to 6 describe the longer versions up to 1.2.1. The ideas still hold, but the step and hard-rule numbers they name are no longer in `SKILL.md`. The pattern codes (R1–R11), impact codes (I1–I9) and triggers now live in `references/scripts-and-json.md`.
 
 ---
 
@@ -122,5 +124,80 @@ Pattern **R11 (stampede)**: cache stampedes, thundering-herd reconnects and retr
 Things to consider next, none of them decided:
 
 - a check-on-field rule (`if (!x.y)` followed by an `await` that sets `x.y`), if it can be made quiet enough;
-- a small helper that generates a forced-schedule test skeleton (barrier between two named steps) for Python and JavaScript;
-- adding this review to the development-squad auditor's checklist when a change touches shared state.
+- a small helper that generates a forced-schedule test skeleton (barrier between two named steps) for Python and JavaScript.
+
+---
+
+## 7. Version 2.0.0: shorter, and aimed at what reviews miss
+
+**Why.** Fresh agents were compared with and without version 1.2.1 on five targets. A strong model did about as well without the skill, and a small model did slightly worse with it at almost twice the tokens. The rework cut the main file from about 6,080 to about 1,650 words. The scripts, the JSON format and the category tables moved to `references/scripts-and-json.md`.
+
+**What the test reviews taught:**
+
+| Seen in the reviews | What it became |
+|---|---|
+| Values read before a wait and used after it, replies that overtake each other, work handed to something that is ending, ids and versions that are reused, guards that cover only part of the window | The five places of step 2 |
+| Complete findings hidden under "suspected", or marked so although the code gave the answer | Rule 5 |
+| "Safe" claims that were wrong only on the failure path | Rule 6 |
+| Hangs and skipped cleanups in correct code reported as races | Rule 2, "The order must be the cause" |
+| Pattern and impact codes that readers could not decode | "Use plain words", codes only in the JSON |
+| Load problems ranked above lost data | The last lines on severity |
+
+No new research was done for this version.
+
+**Results.** Known races described in full. One run per cell, except two per version for the unseen change on the strong model. Only large effects count, so never quote these as rates.
+
+| Target | Known races | None | 1.2.1 | 2.0.0 | Blind order |
+|---|---|---|---|---|---|
+| Event-driven service, strong model | 21 | 15 | 14 | 17 | 2.0.0, 1.2.1, none |
+| One part of a later version of it, strong model | 9 | 6 | 5 | 6 | 2.0.0, 1.2.1, none |
+| Booking service, strong model | 9 | 9 | 9 | 9 | 2.0.0, none, 1.2.1 |
+| Design document, strong model | 7 | 7 | 7 | 7 | 2.0.0, none, 1.2.1 |
+| Correct program, strong model | 0 | 2 implied | 0 | 0 | 2.0.0, 1.2.1, none |
+| Unseen change, strong model (each of two runs) | 11 | 11 | 11 | 11 | 1.2.1, 2.0.0, none |
+| Booking service, small model | 9 | 9 | 9 | 8 | 1.2.1, none, 2.0.0 |
+| Design document, small model | 7 | 7 | 6 | 7 | 2.0.0, none, 1.2.1 |
+| Correct program, small model | 0 | 0 | 3 | 2 | none, 2.0.0, 1.2.1 |
+| Unseen change, small model | 11 | 9 | 9 | 9 | 2.0.0, 1.2.1, none |
+
+For the correct program, the numbers are problems wrongly called races.
+
+- **Unseen change:** built by an agent that had not seen the skill, and reviewed after the text was frozen. The spread was small. The two strong-model reviews with 2.0.0 each had one false detail inside a correct item. The small-model one had one false item, rated low.
+- **Cost, strong model:** tokens 982,000 (none), 1,123,000 (1.2.1), 1,097,000 (2.0.0). Working time 48, 54 and 57 minutes.
+- **Cost, small model:** tokens 427,000, 774,000 and 571,000. Working time 19, 36 and 26 minutes.
+
+**Limits.**
+
+- The five first targets shaped the text, so their results may flatter 2.0.0. The unseen change is the fairer test, and there 2.0.0 was not better than 1.2.1.
+- The reviews of the service, its later part, the booking service and the design ran before three late wording changes: rule 2 as it stands now, "documents allow the result" in rule 3, and "after you looked for it" in rule 5. The correct program ran with the first two. The unseen change ran with all three.
+- The unseen change was too easy for the strong model to separate the versions by count.
+
+**Open.** The skill is not proven better than no skill. It gives a fixed report shape, evidence grades and a clear line between races and other bugs. A small model still calls a documented time limit a race.
+
+---
+
+## 8. Version 2.0.1: one sentence made clear
+
+The time log section ended with "In a report file, leave them out." In tests of `/logic-gap-review`, which has the same sentence, a small model then left the two lines out of the chat as well, in six of six runs. The sentence now says to write both lines in the chat even when the list goes into a file. Two runs of `/logic-gap-review` with the new sentence wrote both lines. It was not tested in this skill. Nothing else changed.
+
+---
+
+## 9. Version 2.1.0: crowds
+
+**Why.** The text of 1.2.1 was compared with 2.0.1 on paper. Five ideas of the old pattern table had no plain words left in the main file: things that start too early (R3), half-done state that others see (R5), two transactions that break a shared rule (R8), stampedes (R11) and shared-memory details (part of R10). The projects of section 7 already held races of the first three kinds, and 2.0.0 found them. The last two had never been tested. Wasted resources were also part of the original request (section 1).
+
+**First project:** a Java service with 9 known races, 6 of them shared-memory races and 3 crowds. Six were forced in a run, the other three follow from reading.
+
+| Text | Strong model | Small model | Small model, average tokens |
+|---|---|---|---|
+| 2.0.1 | 9, 9 | 8, 8 | 99,000 |
+| 2.0.1 with the sentence after the list | not run | 8, 8 | 109,000 |
+| 2.0.1 with the sixth place, now 2.1.0 | not run | 9, 9 | 119,000 |
+| 1.2.1 | not run | 8, 9 | 146,000 |
+
+- The race that was missed is always the same: all clients of a stopped server connect again after the same fixed delay. The one run of 1.2.1 that found it called the evidence weak.
+- The shared-memory races were found in every run, so nothing was added for them.
+
+**Second project:** a Python service with 5 known races, 2 of them crowds, and several harmless crowds. It was written after the wording was fixed. Every run found all 5: two of the small model with 2.0.1, two of the small model with the sixth place, and one of the strong model with the sixth place. No run reported a harmless crowd as a problem. One run with 2.0.1 filed a crowd under "Not timing"; on the first project that happened with and without the sixth place. The small model used 88,000 tokens on average with 2.0.1 and 92,000 with the sixth place.
+
+**Limits.** The gain shows only on the project that the wording was written for. The runs are few and were not scored blind, so never quote them as rates. The comparison was between the two texts: the sources in section 2 were not read again. The words about crowds in the skill's description were added afterwards, and no run tested them.

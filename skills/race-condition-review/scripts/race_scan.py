@@ -12,7 +12,7 @@ PATH is a file or a folder. Output: one row per candidate,
   file:line  kind  pattern  detail
 followed by a per-file count, highest first, to pick where to read.
 
-Kinds and the race pattern (R1-R11 in SKILL.md) each one hints at:
+Kinds and the race pattern (R1-R11 in references/scripts-and-json.md) each one hints at:
   check-then-act      R1  a check on shared state, then an action that relies on it
   read-modify-write   R2  a value read, changed, then written back
   select-then-update  R2  an SQL SELECT then UPDATE/INSERT/DELETE nearby
