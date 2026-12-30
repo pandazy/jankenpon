@@ -52,6 +52,8 @@ A problem the commander chose to accept does not block a pass. List it as accept
 
 ## Report (return this)
 
+Also save it, word for word, as `{spec_dir}/evidence/{task_id}/audit-round-{round}.md`. Later work learns from it.
+
 ```markdown
 ## Audit: {task_id}, round {round}
 
