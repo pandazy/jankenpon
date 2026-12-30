@@ -18,6 +18,7 @@ Built on 2026-12-24 in one working session.
 10. Version 1.3.0: a real start check and results side by side
 11. Version 1.3.1: only real starts count
 12. Version 1.3.2: the start check works on macOS
+13. Version 1.4.0: protect the harness
 
 ---
 
@@ -222,3 +223,34 @@ The gain is in the flow. No run of the first request broke what the two other sk
 ## 12. Version 1.3.2: the start check works on macOS
 
 `start_check.py` stops every session at the end, also one that has already ended. Linux accepts that. macOS answers with a `PermissionError`, and the script then reported "The check did not run". On a Mac, 7 of the 13 script tests failed. The error is now ignored at that point, and a new test imitates it on any system. The earlier versions were only tested on Linux.
+
+---
+
+## 13. Version 1.4.0: protect the harness
+
+**Why.** A process skill was shortened with this skill. The new version was faster, and the comparison said the results were as good. A few days later its owner found that small tasks no longer left a final report or evidence. The owner used that report as the sign that a task is done, and later work was meant to learn from it. Two steps had failed. The plan listed the merged approvals, but did not say that small tasks would lose their records. And the comparison judged the answers, where a missing file can't be seen. The owner asked for a rule: look for the structure that organizes the work, confirm with the owner before a plan breaks it, and compare the old and the new structure.
+
+| Change | Where |
+|---|---|
+| List the harness: phases, paths, roles, approvals, checks, and every file or record left behind, each with its purpose and who relies on it | Step 1 |
+| Show changes to the harness separately, for each path, and have the owner confirm each loss by its name | Step 4 |
+| Compare old and new from start to finish, and look at what each run leaves behind | Step 6 |
+| A shorter version that lost a part nobody gave up is not finished | Result table in step 6 |
+| Check that a stand-in for a real tool is the one that runs | Step 2 |
+
+**Tests.** Claude Opus 5.6, clean sessions.
+
+| Request | Version 1.3.2 | Version 1.4.0 |
+|---|---|---|
+| Plan to shorten the process skill from the story above (2 runs each) | Both plans dropped every report for small tasks. They named it in a table of changed rules, and "yes to all" would have accepted it | Both plans kept the final report and the evidence for small tasks. They numbered every loss and asked for each one |
+| Plan to shorten a review skill that another skill depends on (2 runs each) | Both kept what the other skill needs, and listed what goes | The same. They also said who relied on each part |
+| Shorten a small invented skill, with the yes, the edit and the tests (1 run each) | Kept all records, asked about the lost approval, compared whole runs | The same, plus a list of what the owner gains and loses |
+| Tidy the wording only (1 run each) | Changed no rule | Changed no rule, and said in one line that the harness stays |
+
+So the rule matters for a large process skill, where a loss is easy to miss. On a small skill, both versions did the right thing.
+
+**A stand-in that did not stand in.** In the tests of another skill, a folder with a harmless copy of a review tool came first in the search path. The agent's shell read its startup files and put the real tool first again. One agent created a real, empty draft review. The later runs hid the real tool from the session completely, with a private mount (`unshare -rm` on Linux). A search path or a note to the agent is not enough. Also check that sessions from a stopped run have really ended: some went on working in the same folders and spoiled a round.
+
+**Traps with "fresh" agents.** A separate session still reads the user's saved notes, and the instruction files of every folder above it. The first round of these tests was thrown away for that reason. Ask a probe session what it can see before you trust a comparison.
+
+**Open.** No owner has yet refused a loss in a test. The start-to-finish comparison was tested on a small skill only.

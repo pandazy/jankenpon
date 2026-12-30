@@ -4,7 +4,7 @@
 Read-only. Python 3.8+ standard library only.
 
 Usage:
-  python3 -I -B time-report.py PROJECTS_DIR --feature NAME [--idle 5] [--json]
+  python3 -I -B time-report.py PROJECTS_DIR --feature NAME [--now] [--session ID]... [--idle 5] [--json]
 
 PROJECTS_DIR is a Claude Code projects folder (~/.claude/projects/<slug>/), or
 a Kiro sessions folder (~/.kiro/sessions/ or one ~/.kiro/sessions/<hash>/).
@@ -23,7 +23,11 @@ backticks around the whole line are stripped first. A value holding "<" or
 
 1. Each main session with a feature=NAME line has its own window, from its
    first to its last such line. Elapsed time runs from the first window's
-   start to the last window's end.
+   start to the last window's end. With --now, a window goes on after its last
+   line, to the last event of the session, or to the start of another feature
+   in it: a forgotten line then costs only the split by step, not the total.
+   --session ID adds a main session that has no such line, from the feature's
+   first line on, with the same end.
 2. Transcripts: those main sessions (the sergeant), plus each
    <session>/subagents/agent-*.jsonl with any event in the window of its
    session (so a subagent resumed into the window counts). Busy time is
@@ -62,7 +66,7 @@ backticks around the whole line are stripped first. A value holding "<" or
    added up and compared with main + delegated as they stood at its last
    usage_summary (a turn's summary is written only when the turn ends).
 
-Exit codes: 0 report printed, 1 no log line has the feature, 2 no such folder.
+Exit codes: 0 report printed, 1 no log line has the feature, 2 no such folder or session.
 """
 import argparse
 import bisect
@@ -649,14 +653,50 @@ def no_span_row(skill, step, rec):
     return {'skill': skill, 'step': step, 'exclusive': 0.0, 'spans': 0, 'unclosed': 0, 'tokens': rec}
 
 
-def build(projects, feature, idle):
-    """Collect the feature's transcripts and total its time. None when no line has the feature."""
-    windows = {}  # main session -> (its first, its last feature line)
-    paths, kiro = main_paths(projects)
+def session_id(path):
+    """The id of a main transcript: Claude Code's file name, or Kiro's folder name."""
+    if os.path.basename(path) == 'messages.jsonl':
+        return os.path.basename(os.path.dirname(path))
+    return os.path.basename(path)[:-len('.jsonl')]
+
+
+def last_event(times, logs, feature, lo):
+    """The last of a session's event times from lo on, before another feature starts in it. logs: its log lines after lo."""
+    stop = next((t for t, f in logs if f['event'] == 'start' and f.get('feature', feature) != feature), float('inf'))
+    return max((t for t in times if lo <= t < stop), default=lo)
+
+
+def find_windows(paths, feature, now, sessions):
+    """The window of each main session of the feature, and the time of the feature's last line:
+    ({path: (start, end)}, last line). A session in sessions counts without a line of its own."""
+    windows, last = {}, None
+    logs = {p: read(p, marked_only=True)[1] for p in paths}
     for p in paths:
-        ts = [t for t, f in read(p, marked_only=True)[1] if f.get('feature') == feature]
-        if ts:
-            windows[p] = (min(ts), max(ts))
+        mine = [i for i, (_, f) in enumerate(logs[p]) if f.get('feature') == feature]
+        if mine:
+            ts = [logs[p][i][0] for i in mine]
+            lo, hi = min(ts), max(ts)
+            last = max(hi, last or hi)
+            windows[p] = (lo, last_event(read(p)[0], logs[p][mine[-1] + 1:], feature, hi) if now else hi)
+    begin = min((lo for lo, _ in windows.values()), default=float('-inf'))
+    for sid in sessions:
+        p = next((p for p in paths if session_id(p) == sid), None)
+        if p is None:
+            raise LookupError(f'no such session: {sid}')
+        if p in windows:
+            continue
+        times = read(p)[0]
+        lo = min((t for t in times if t >= begin), default=None)
+        if lo is None:
+            raise LookupError(f'session {sid} has no event after the first line of feature {feature}')
+        windows[p] = (lo, last_event(times, [(t, f) for t, f in logs[p] if t >= lo], feature, lo))
+    return windows, last
+
+
+def build(projects, feature, idle, now=False, sessions=()):
+    """Collect the feature's transcripts and total its time. None when no line has the feature."""
+    paths, kiro = main_paths(projects)
+    windows, last = find_windows(paths, feature, now, sessions)
     if not windows:
         return None
     w0, w1 = min(lo for lo, _ in windows.values()), max(hi for _, hi in windows.values())
@@ -735,6 +775,7 @@ def build(projects, feature, idle):
     kiro_keys = {'kiro': True, 'credit_check': checks} if kiro else {}
     return {
         'feature': feature, 'window': {'start': iso(w0), 'end': iso(w1)}, 'idle_minutes': idle / 60,
+        'last_line': iso(last) if last else None, 'after_last_line': w1 - last if last else w1 - w0,
         'transcripts': {'sessions': len(mains), 'subagents': len(subs)},
         'totals': {'elapsed': w1 - w0, 'working': working, 'idle': w1 - w0 - working, 'agent_time': agent_time},
         'tokens': total,
@@ -793,6 +834,23 @@ def as_credits(r):
     return out
 
 
+def usage(r):
+    """The one line for a message: tokens and estimated cost (or Kiro credits), and working time."""
+    rec, work = r['tokens'], r['totals']['working']
+    if r.get('kiro'):
+        spent = f"{rec['cost']:.1f} credits" if rec['cost'] else 'no credit data'
+    elif not rec['total']:
+        spent = 'no token data'
+    else:
+        n, cost = rec['total'], rec['cost']
+        spent = f'{n / 1e6:.1f}M tokens' if n >= 100000 else f'{n} tokens'
+        if rec['unpriced'] == n:
+            spent += ' (no price known)'
+        else:
+            spent += f", about ${cost:.{0 if cost >= 10 else 2}f}" + (' plus tokens with no known price' if rec['unpriced'] else '')
+    return f"Usage: {spent}, {f'{work / 3600:.1f} hours' if work >= 5400 else f'{work / 60:.0f} minutes'} of work"
+
+
 def markdown(r):
     t = r['totals']
     kiro = r.get('kiro')
@@ -805,7 +863,10 @@ def markdown(r):
     elif r['tokens']['unpriced']:
         note += (f" {r['tokens']['unpriced']} tokens are from models with no price and have no cost"
                  " (* part of the row's tokens have no price).")
-    out = [f"# Time report: feature `{r['feature']}`", '',
+    if r['after_last_line'] > r['idle_minutes'] * 60:
+        note += (f" The feature's last log line is at {r['last_line']}: later work is in the totals, but its steps may be"
+                 " missing." if r['last_line'] else ' No log line has the feature, so its steps are missing.')
+    out = [f"# Time report: feature `{r['feature']}`", '', usage(r), '',
            f"Window {r['window']['start']} to {r['window']['end']}. Transcripts: {r['transcripts']['sessions']} "
            f"main sessions, {r['transcripts']['subagents']} subagents. Idle cut-off: {r['idle_minutes']:g} min.", '',
            '## Totals', '', f'| Elapsed | Working | Idle | Agent hours | {cols} |', '|---|---|---|---|' + dash,
@@ -840,13 +901,20 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('projects_dir')
     ap.add_argument('--feature', required=True, help='The feature= value the sergeant logs.')
+    ap.add_argument('--now', action='store_true', help="Count on after the feature's last log line, up to now.")
+    ap.add_argument('--session', action='append', default=[], metavar='ID',
+                    help='Also count this main session, which has no line of the feature. Repeatable.')
     ap.add_argument('--idle', type=float, default=5, help='Longest pause, in minutes, that counts as work (default 5).')
     ap.add_argument('--json', action='store_true', help='Print the report as JSON instead of markdown.')
     a = ap.parse_args(argv)
     if not os.path.isdir(a.projects_dir):
         print(f'no such folder: {a.projects_dir}', file=sys.stderr)
         return 2
-    r = build(a.projects_dir, a.feature, a.idle * 60)
+    try:
+        r = build(a.projects_dir, a.feature, a.idle * 60, a.now, a.session)
+    except LookupError as e:
+        print(e, file=sys.stderr)
+        return 2
     if r is None:
         print(f'no log lines for feature {a.feature}', file=sys.stderr)
         return 1

@@ -1273,6 +1273,103 @@ class RoleFallback(TempTree):
         self.assertEqual({x['role'] for x in r['roles']}, {'sergeant', 'developer'})
 
 
+def spent(m, mid, n, model='claude-opus-5-6'):
+    """An assistant record of one model call with n input tokens."""
+    return {'type': 'assistant', 'timestamp': ts(m), 'message': {
+        'id': mid, 'model': model, 'content': [{'type': 'text', 'text': 'work'}], 'usage': {'input_tokens': n}}}
+
+
+class Now(TempTree):
+    """--now and --session: a forgotten log line costs the split by step, never the total."""
+    DESIGN = [say(0, L('squad', 'start', step='phase-design', feature='f')), spent(1, 'a', 1000),
+              say(2, L('squad', 'end', step='phase-design', feature='f'))]
+    BUILD = [spent(m, f'b{m}', 100000) for m in range(3, 13)]
+
+    def report(self, files, *args, feature='f'):
+        code, out, err = run('time-report', self.write(files), '--feature', feature, '--json', *args)
+        self.assertEqual(code, 0, err)
+        return json.loads(out)
+
+    def total(self, files, *args):
+        return self.report(files, *args)['tokens']['total']
+
+    def test_work_after_the_last_line_counts_only_with_now(self):
+        files = {'s.jsonl': jsonl(*self.DESIGN, *self.BUILD),
+                 's/subagents/agent-x.jsonl': jsonl(spent(5, 'x', 7), spent(6, 'y', 7))}
+        self.assertEqual(self.total(files), 1000)
+        r = self.report(files, '--now')
+        self.assertEqual((r['tokens']['total'], r['totals']['elapsed'], r['after_last_line']), (1001014, 720, 600))
+        self.assertEqual([(x['skill'], x['tokens']['total']) for x in r['skills']],
+                         [('squad', 1000), ('(no span)', 1000000), ('(no span)', 14)])
+
+    def test_now_keeps_the_open_step_open(self):
+        files = {'s.jsonl': jsonl(*self.DESIGN, say(2.5, L('squad', 'start', step='phase-build', feature='f')), *self.BUILD, ev(13))}
+        rows = {x['step']: x['tokens']['total'] for x in self.report(files, '--now')['skills']}
+        self.assertEqual(rows, {'phase-design': 1000, 'phase-build': 1000000})
+
+    def test_now_stops_where_another_feature_starts(self):
+        g = say(8, L('squad', 'start', step='phase-plan', feature='g'))
+        self.assertEqual(self.total({'s.jsonl': jsonl(*self.DESIGN, *self.BUILD[:5], g, *self.BUILD[6:])}, '--now'), 501000)
+
+    def test_now_is_not_stopped_by_other_lines(self):
+        lines = [say(4.5, L('squad', 'end', step='gate-plan', feature='g')), say(4.6, L('another-skill', 'start'))]
+        self.assertEqual(self.total({'s.jsonl': jsonl(*self.DESIGN, *self.BUILD[:2], *lines, *self.BUILD[2:])}, '--now'), 1001000)
+
+    def test_now_with_the_next_feature_in_the_same_message(self):
+        both = say(2, L('squad', 'end', step='phase-design', feature='f'), L('squad', 'start', step='phase-plan', feature='g'))
+        self.assertEqual(self.total({'s.jsonl': jsonl(*self.DESIGN[:2], both, *self.BUILD)}, '--now'), 1000)
+
+    def test_session_adds_work_that_moved(self):
+        old = spent(-9, 'old', 5)  # before the feature began
+        files = {'s.jsonl': jsonl(*self.DESIGN), 'moved.jsonl': jsonl(old, *self.BUILD), 'other.jsonl': jsonl(*self.BUILD)}
+        self.assertEqual(self.total(files, '--now'), 1000)
+        r = self.report(files, '--session', 'moved', '--session', 's')
+        self.assertEqual((r['tokens']['total'], r['transcripts']['sessions']), (1001000, 2))
+
+    def test_session_stops_where_another_feature_starts(self):
+        g = say(8, L('squad', 'start', step='phase-plan', feature='g'))
+        files = {'s.jsonl': jsonl(*self.DESIGN), 'moved.jsonl': jsonl(*self.BUILD[:5], g, *self.BUILD[6:])}
+        self.assertEqual(self.total(files, '--session', 'moved'), 501000)
+
+    def test_session_alone_when_no_line_has_the_feature(self):
+        files = {'s.jsonl': jsonl(*self.BUILD)}
+        self.assertEqual(run('time-report', self.write(files), '--feature', 'f', '--now')[0], 1)
+        r = self.report(files, '--session', 's')
+        self.assertEqual((r['tokens']['total'], r['last_line']), (1000000, None))
+        out = run('time-report', self.write(files), '--feature', 'f', '--session', 's')[1]
+        self.assertIn('No log line has the feature', out)
+
+    def test_session_that_cannot_be_used_is_an_error(self):
+        root = self.write({'s.jsonl': jsonl(*self.DESIGN), 'before.jsonl': jsonl(spent(-9, 'old', 5))})
+        for sid, words in (('nope', 'no such session: nope'), ('before', 'has no event after')):
+            code, out, err = run('time-report', root, '--feature', 'f', '--session', sid)
+            self.assertEqual((code, out), (2, ''))
+            self.assertIn(words, err)
+
+    def test_session_id(self):
+        self.assertEqual(S.session_id('/p/abc.jsonl'), 'abc')
+        self.assertEqual(S.session_id('/p/h/sess_1/messages.jsonl'), 'sess_1')
+
+    def test_the_note_names_the_last_line_only_after_a_long_gap(self):
+        root = self.write({'s.jsonl': jsonl(*self.DESIGN, *self.BUILD)})
+        out = run('time-report', root, '--feature', 'f', '--now')[1]
+        self.assertIn(f"last log line is at {ts(2)[:-5]}Z", out)
+        self.assertNotIn('last log line', run('time-report', root, '--feature', 'f')[1])
+        self.assertNotIn('last log line', run('time-report', root, '--feature', 'f', '--now', '--idle', '10')[1])
+
+    def test_usage_line(self):
+        def line(total=0, cost=0.0, unpriced=0, work=600, **kw):
+            return S.usage({'tokens': dict(S.tokens(), total=total, cost=cost, unpriced=unpriced), 'totals': {'working': work}, **kw})
+        self.assertEqual(line(15900000, 16.64, work=2538), 'Usage: 15.9M tokens, about $17, 42 minutes of work')
+        self.assertEqual(line(99999, 0.5, work=5400), 'Usage: 99999 tokens, about $0.50, 1.5 hours of work')
+        self.assertEqual(line(200000, 1.0, 5), 'Usage: 0.2M tokens, about $1.00 plus tokens with no known price, 10 minutes of work')
+        self.assertEqual(line(200000, 0.0, 200000), 'Usage: 0.2M tokens (no price known), 10 minutes of work')
+        self.assertEqual(line(), 'Usage: no token data, 10 minutes of work')
+        self.assertEqual(line(cost=12.34, kiro=True), 'Usage: 12.3 credits, 10 minutes of work')
+        self.assertEqual(line(kiro=True), 'Usage: no credit data, 10 minutes of work')
+        out = run('time-report', self.write({'s.jsonl': jsonl(*self.DESIGN)}), '--feature', 'f')[1]
+        self.assertEqual(out.splitlines()[2], 'Usage: 1000 tokens, about $0.00, 2 minutes of work')
+
 
 class Shares(unittest.TestCase):
     def test_pct(self):

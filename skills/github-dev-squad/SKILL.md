@@ -1,7 +1,7 @@
 ---
 name: github-dev-squad
-description: "Run a development task in a GitHub repository as a squad. The main agent (the sergeant) plans the work, sends developer subagents to build it and separate auditor subagents to find what is wrong, then opens a pull request with evidence, watches CI and handles review comments. The user (the commander) approves the plan and everything that leaves the machine. The process fits the size: a quick edit is built and checked, a small change gets one short plan message, larger work gets requirements, then a design with tasks. Developers follow coding-principles. Auditors run logic-gap-review and race-condition-review on every change, and performance-review where speed matters; they own tests, coverage and e2e evidence, and audit again after every fix. Structure is reviewed once, at the end. Any language. Use for a feature, fix or refactor that deserves a plan, an independent review and a pull request, or when asked for 'the squad', 'dev squad' or 'spec-driven development'. Not for a question."
-version: 2.0.1
+description: "Run a development task in a GitHub repository as a squad. The main agent (the sergeant) plans the work, sends developer subagents to build it and separate auditor subagents to find what is wrong, then opens a pull request with evidence, watches CI and handles review comments. The user (the commander) approves the plan and everything that leaves the machine. The process fits the size: a quick edit is built and checked, a small change gets one short plan message, larger work gets requirements, then a design with tasks. Developers follow coding-principles. Auditors run logic-gap-review and race-condition-review on every change, and performance-review where speed matters; they own tests, coverage and e2e evidence, and audit again after every fix. Anything but a tiny change gets one structure review. Any language. Use for a feature, fix or refactor that deserves a plan, an independent review and a pull request, or when asked for 'the squad', 'dev squad' or 'spec-driven development'. Not for a question."
+version: 2.3.0
 tags: [development, workflow, spec, github, pull-request, multi-agent, code-review, testing, performance, concurrency, ci, orchestration]
 ---
 
@@ -26,8 +26,14 @@ If the runtime has no subagents, play the roles in turn, and finish one before y
 4. **Every fix is audited again in full,** not only the item that was fixed. A fix can open a new gap, and it often misses its twin, the same bug one branch over. The developer searches the whole change for the same shape, and the auditor checks that search.
 5. **Work in parallel only without conflict:** different files, no dependency, three units at most.
 6. **After three rounds on one task without agreement,** bring the open items to the commander.
-7. **Spec files stay out of the project's history.** Recommend `<repo root>/.dev-squad/<feature>/`, and add `.dev-squad/` to `.git/info/exclude`. Commit them only when asked.
-8. **No secrets or private data** in specs, commits, evidence or the pull request: no credentials, personal data, internal host names or private URLs. On a public repository, everything pushed is public.
+7. **Spec files live where the commander wants them, and stay out of the project's history.** Find the spec root in this order:
+   - the folder that the project's or the commander's own instructions name for specs;
+   - the path in `~/.github-dev-squad/spec-root` (one line; `<repo root>` in it means the repository you work in);
+   - if there is neither, this is the first run here: ask before you start any work, quick changes included. Recommend `<repo root>/.dev-squad/` (save it in these words, not as a full path), and save the answer in that file, so that you ask only once. If the commander is away, use the recommendation and say so.
+
+   Each feature gets `<spec root>/<feature>/`. Name that folder in your first message, so that the commander can correct it. If it is inside the repository and git does not track it yet, add it to `.git/info/exclude`. Commit or push spec files only when asked.
+8. **No secrets or private data** in specs, commits, evidence or the pull request: no credentials, personal data, internal host names or private URLs. On a public repository, everything pushed is public. Before you commit or push a record, read its files and look at `git remote -v`. Take private data out, tell the commander, and check whether the same data is in the change itself.
+9. **Stay away from live systems.** No agent deploys, changes live resources or reads production data. Use local runs and test accounts. If the task needs more, stop and ask the commander first.
 
 ## Who decides
 
@@ -58,17 +64,19 @@ First look around: `git status`, the remotes, the default branch, and whether th
 - **Fast or thorough** (full path only). **Fast** is the default: developers build everything first, then auditors check it. **Thorough** puts an auditor behind each task as it is built. Recommend it for shared or risky code, where a late find means rebuilding. Both must meet the same bar before the pull request.
 - **ASVS check.** If `/asvs-verification` is installed and the change touches security (login, access, input, files, tokens, encryption), offer one: final code only, level 2 by default. If it is not installed, don't mention it.
 
+**Learn from earlier work.** Search the spec root for features that touched the same code: look for its file or module names in their `report-final.html` and `plan.md`. Read "For next time" in the two or three closest reports, and tell the commander in one line what you take from them. If there is nothing, go on without a word.
+
 ## Quick path
 
-1. Tell the commander in a line or two what you are changing, with anything extra that the wish needs to work. Do not wait.
+1. Tell the commander in a line or two what you are changing, with anything extra that the wish needs to work. Do not wait, except for the first-run question in rule 7.
 2. One developer makes the change and tests it. You read the diff and the test output yourself. Add an auditor only if the change has logic that could be wrong in more than one way, and choose its checks as in "Build and audit".
-3. Continue at "Pull request". No plan file, report or structure review.
+3. Look at the size of the finished diff. If it meets the limit in "Structure review, once", say so and go on with the short path from its audit, without waiting: the request is still the approval. If not, continue at "Pull request". No plan file or structure review.
 
 ## Short path
 
-1. **Plan gate.** Send one message: what will change and what will not, how, which files, how it will be tested, and any question with your recommended answer. Save it as `plan.md`. No HTML report.
+1. **Plan gate.** Send one message: what will change and what will not, how, which files, how it will be tested, and any question with your recommended answer. Save it as `plan.md`. This gate needs no HTML report.
 2. **Build:** one developer. **Audit:** one auditor, until it passes. Choose its checks as in "Build and audit".
-3. Continue at "Pull request". Skip the structure review.
+3. **Structure review:** only if the finished diff meets the limit in "Structure review, once". Then continue at "Pull request".
 
 ## Full path
 
@@ -98,18 +106,28 @@ Choose the auditor's checks per task and write them in its brief. Logic gaps, te
 
 ### Structure review, once
 
-When all groups pass, dispatch one subagent to run `/coupling-cohesion-review` on the whole change and the code it talks to. If groups share state, have an auditor run `/race-condition-review` across them at the same time, because each audit saw one group only. Dispatch the ASVS check too if one was agreed. Its report is confidential: keep it in the spec folder, out of commits, comments and the pull request.
+**When:** always on the full path. On the short path, if the diff has about 100 or more changed lines of product code (added plus removed, without tests and docs), or if it adds a module, shared state or a new dependency between parts. Decide from the finished diff, not from the plan: changes grow while they are built.
+
+When all audits pass, dispatch one subagent to run `/coupling-cohesion-review` on the whole change and the code it talks to. If groups share state, have an auditor run `/race-condition-review` across them at the same time, because each audit saw one group only. Dispatch the ASVS check too if one was agreed. Its report is confidential: keep it in a scratch folder outside every repository, and out of comments and the pull request.
 
 Sort the results by "Who decides". Send the fixes and clean-ups you decided on to a developer and an auditor. A clean-up must leave existing tests passing, unchanged.
 
 **Clean-up gate.** Only when something is left for the commander. List each item with where it is, why it matters, what fixing costs, and your recommendation. If nothing is left, say so in one line and go on.
 
+## The record
+
+Every change leaves a record in its spec folder, however small it is, because later work learns from it. No path skips this.
+
+- **`report-final.html` is the sign that the task is done.** Write it before the pull request gate, and complete it with your last message: the link and state of the pull request, what CI and the reviews changed, the last usage line. If the work ends earlier, complete it then and say where it stopped. For a quick change, one short page is enough. The parts are in [references/spec-and-reports.md](references/spec-and-reports.md).
+- **`evidence/`** holds what was run and what came out: at least the output of the final tests, saved as text. Each auditor saves its evidence and its own report. You save the rest: the test output when there was no auditor, an audit report that came only as a message, and the structure review as `structure-review.md`. Do the same after a fix during the review of the pull request. The ASVS report is the exception: it stays in the scratch folder.
+- **It holds the proof.** The pull request gets a short text, so this folder is where each claim can be checked later. Before the pull request gate, look into the folder: every claim in the description, and before and after pictures for a visual change. Add what is missing, then list the files in the gate message.
+
 ## Pull request
 
 1. If the default branch moved, bring it into the feature branch the way the project does, and run the full build and tests again. Tidy the local commits if the project's conventions ask for it.
-2. Collect the auditors' real numbers and evidence files. Write the description with [references/pr-description.md](references/pr-description.md) and `/crystal-clear`. The project's own template wins if it has one.
-3. Full path only: when every subagent has finished, run `python3 -I -B SKILL_DIR/scripts/time-report.py <transcripts> --feature <feature>` (`SKILL_DIR` is the folder of this file; transcripts are in `~/.claude/projects/<project-slug>/` or `~/.kiro/sessions/`), and write `report-final.html`.
-4. **Pull request gate.** Show the draft, the title, the branches, the commit list, how the evidence will be shared, and the decisions you made on the commander's behalf. Ask for **draft** or **ready for review**, with your recommendation.
+2. Collect the auditors' real numbers and evidence files. Write the description with [references/pr-description.md](references/pr-description.md) and `/crystal-clear`. The project's own template wins if it has one. Keep the text short, because the proof is in the record, but put in every related screenshot.
+3. When every subagent has finished, get the usage line (see "Reporting") and write `report-final.html` from the same output (see "The record"), on every path.
+4. **Pull request gate.** Show the draft, the title, the branches, the commit list, how the pictures will be shared, the decisions you made on the commander's behalf, one line on the structure review (what it found, or why it did not run), the files of the record, and the usage line. Ask for **draft** or **ready for review**, with your recommendation.
 5. After the yes, follow the posting order in the reference. Without write access, push to the commander's fork and open the pull request from there (`--repo <upstream> --head <fork-owner>:<branch>`).
 6. **Watch CI** for up to an hour: `timeout 3600 gh pr checks --watch` (`gtimeout` on macOS). At the limit, report what is still running and stop. Read a failure with `gh run view <run-id> --log-failed` and send it to a developer and an auditor. You may push a fix that changes no behaviour; ask first for any other. If the cause is outside the change, ask before you re-run it (`gh run rerun <run-id> --failed`).
 
@@ -125,7 +143,13 @@ Read them with `gh pr view --comments` and `gh api repos/{owner}/{repo}/pulls/<n
 
 ## Reporting
 
-Every gate message starts with the result, then lists the decisions, each with your recommendation. It must be enough to decide from without opening a file. Follow `/crystal-clear`. On the full path, write one HTML report per gate ([references/spec-and-reports.md](references/spec-and-reports.md)), with charts by `/chart-craft`. Give its absolute path, or attach it if the runtime can. If the commander asks for a change, update the files and ask again.
+Every gate message starts with the result, then lists the decisions, each with your recommendation. It must be enough to decide from without opening a file. Follow `/crystal-clear`. Write the final report on every path, and on the full path one HTML report per gate ([references/spec-and-reports.md](references/spec-and-reports.md)), with charts by `/chart-craft`. Give its absolute path, or attach it if the runtime can. If the commander asks for a change, update the files and ask again.
+
+**Usage line.** The pull request gate message and the final message always say what the work cost, on every path, quick changes too. Just before each of them, run:
+
+`python3 -I -B SKILL_DIR/scripts/time-report.py <transcripts> --feature <feature> --now`
+
+`SKILL_DIR` is the folder of this file; transcripts are in `~/.claude/projects/<project-slug>/` or `~/.kiro/sessions/`. Copy the line that starts with `Usage:`. If part of the work ran in another session, add `--session <id>` for it (the name of its transcript file without `.jsonl`; for Kiro, of its folder). If some work still is not counted, give the numbers you have and say what they cover. Never leave them out because they are incomplete. If there are none at all, write `Usage: unknown` and the reason.
 
 If the commander will be away, warn them about commands that may stop at a permission prompt, and ask them to allow those before they leave.
 
