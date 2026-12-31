@@ -10,6 +10,7 @@ This repo holds skills for AI agents. Each skill is a folder in `skills/`:
 - **coding-principles**: Write code in the simplest way that works, and follow the style the project already uses.
 - **coupling-cohesion-review**: Rate how much the parts of the code depend on each other and how well each part keeps to one job, then suggest fixes.
 - **crystal-clear**: Write answers in plain words so any reader understands them the first time.
+- **devils-advocate**: Attack a claim you make with every objection that holds up, each with its evidence, then say whether the claim still stands.
 - **evidence-driven-reasoning**: Support every conclusion with evidence, and check its weak points before anyone acts on it.
 - **github-dev-squad**: Plan, build, test and open a pull request for a GitHub task with a team of agents, and get a person's approval at each step.
 - **jest-import-mock**: Mock imported modules in Jest or Vitest so each test gets the mock it expects and nothing leaks between tests.
