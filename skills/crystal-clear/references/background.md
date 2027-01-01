@@ -18,7 +18,7 @@ The owner wanted every answer to be understood on the first read. Two known meth
 
 ## Who depends on it
 
-`/dev-squad` and `/github-dev-squad` use it for gate messages, reports and change descriptions. `/human-agent-proof-ready` builds on its wording. They only name the skill, so its wording can change freely.
+`/github-dev-squad` (and its specific version) uses it for gate messages, reports and change descriptions, and other skills use it for their wording. They only name the skill, so its wording can change freely.
 
 ## What version 1.1.0 changes
 
