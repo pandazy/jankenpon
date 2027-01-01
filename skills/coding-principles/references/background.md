@@ -12,7 +12,7 @@ Read this only before you change the skill.
 
 ## Who depends on it
 
-`/dev-squad` and `/github-dev-squad` send their developers here, and both developer briefs repeat the core in two sentences. Change them together. `/coupling-cohesion-review` took its check for overbuilt code from it.
+`/github-dev-squad` (and its specific version) sends its developers here, and the developer briefs repeat the core in two sentences. Change them together. `/coupling-cohesion-review` took its check for overbuilt code from it.
 
 ## Why version 2.0.0 is shorter
 

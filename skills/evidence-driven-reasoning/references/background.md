@@ -28,7 +28,7 @@ Fresh agents answered four questions about small made-up projects, with and with
 | Step 1 includes older claims from the conversation, also the agent's own | A real failure: an agent repeated three times that a fix might not be live, and the build time showed that it was |
 | Step 4, "Try your advice", is new | The first draft of 3.0.0 did not have it. A small model then found every fault and still gave steps that would have broken a later job |
 | Step 6, "Check the draft", is a round of its own | False statements were in the details next to the tested finding. As one short rule in the first draft, it changed nothing |
-| The four grades stay | `/skill-craft`, `/human-agent-proof-ready` and others use them |
+| The four grades stay | `/skill-craft` and others use them |
 
 No new outside research was done for this rewrite. Every change comes from the test runs or from the owner's corrections.
 

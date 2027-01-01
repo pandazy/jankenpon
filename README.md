@@ -8,6 +8,7 @@ This repo holds skills for AI agents. Each skill is a folder in `skills/`:
 - **clean-finish**: Give every wait an end, and stop the shells, agents and servers you started before you hand off.
 - **coding-principles**: Write code in the simplest way that works, and follow the style the project already uses.
 - **coupling-cohesion-review**: Rate how much the parts of the code depend on each other and how well each part keeps to one job, then suggest fixes.
+- **critical-research**: Research a question, have a separate critic attack the conclusion, then show which critiques changed it and why the others were rejected.
 - **crystal-clear**: Write answers in plain words so any reader understands them the first time.
 - **devils-advocate**: Attack a claim you make with every objection that holds up, each with its evidence, then say whether the claim still stands.
 - **evidence-driven-reasoning**: Support every conclusion with evidence, and check its weak points before anyone acts on it.

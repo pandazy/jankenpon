@@ -165,7 +165,7 @@ No new research was done for this version. Its sources were still recalled, not 
 
 ## 8. Version 2.1.0: one severity for each finding
 
-**Why.** Version 2.0.0 dropped the severity together with its formula, and it was tested only on its own. A caller that must decide whether a change can merge, such as the auditor in `/dev-squad`, asks for "no open critical or high finding". Without a definition, each reviewer chose its own. The lesson: before you shorten a skill, check what its callers need from it.
+**Why.** Version 2.0.0 dropped the severity together with its formula, and it was tested only on its own. A caller that must decide whether a change can merge, such as the auditor in `/github-dev-squad`, asks for "no open critical or high finding". Without a definition, each reviewer chose its own. The lesson: before you shorten a skill, check what its callers need from it.
 
 **What changed.** Step 4 has a table with four severities, a rule for several findings that miss one target together, and a rule for what blocks a merge. Step 5 shows the severity and what depends on the finding. A short section covers the number of people, only when the user asks.
 

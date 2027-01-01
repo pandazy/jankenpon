@@ -17,7 +17,7 @@ A chat bridge stopped ending jobs on a timer. After that, nothing outside ended 
 
 ## Who depends on it
 
-The developer and auditor briefs of `/dev-squad` and `/github-dev-squad` send their agents here. They only name the skill, so its wording can change freely.
+The developer and auditor briefs of `/github-dev-squad` (and its specific version) send their agents here. They only name the skill, so its wording can change freely.
 
 ## Why version 2.0.0 is shorter
 
